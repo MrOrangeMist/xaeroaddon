@@ -7,13 +7,12 @@ import java.util.Map;
 
 public final class StructureIcons {
 
-	private static final Identifier ATLAS =
+	private static final Identifier ATLAS_SMALL =
 			Identifier.fromNamespaceAndPath("xaeroaddon", "textures/gui/structure_icons.png");
-	private static final int CELL = 24;
-	private static final int COLS = 8;
-	private static final int ROWS = 5;
-	private static final float U_STEP = (float) CELL / (COLS * CELL);
-	private static final float V_STEP = (float) CELL / (ROWS * CELL);
+	private static final Identifier ATLAS_LARGE =
+			Identifier.fromNamespaceAndPath("xaeroaddon", "textures/gui/structure_icons_large.png");
+
+	private static final int CELLS = 8;
 
 	private static final Map<String, Integer> ATLAS_CELLS = Map.ofEntries(
 			Map.entry("villages", 0),
@@ -92,14 +91,20 @@ public final class StructureIcons {
 			"..........."
 	};
 
-	public static void render(GuiGraphicsExtractor extractor, String icon, int color, int x, int y) {
+	public static void render(GuiGraphicsExtractor extractor, String icon, int color, int x, int y, int size) {
 		Integer cell = ATLAS_CELLS.get(icon);
 		if (cell != null) {
-			int col = cell % COLS;
-			int row = cell / COLS;
-			float u0 = col * U_STEP;
-			float v0 = row * V_STEP;
-			extractor.blit(ATLAS, x, y, 11, 11, u0, v0, u0 + U_STEP, v0 + V_STEP);
+			boolean large = size > 11;
+			int cellPx = large ? 32 : 16;
+			int iconPx = large ? 22 : 11;
+			int margin = (cellPx - iconPx) / 2;
+			int textureSize = cellPx * CELLS;
+			int col = cell % CELLS;
+			int row = cell / CELLS;
+			float u0 = (col * cellPx + margin) / (float) textureSize;
+			float v0 = (row * cellPx + margin) / (float) textureSize;
+			float du = iconPx / (float) textureSize;
+			extractor.blit(large ? ATLAS_LARGE : ATLAS_SMALL, x, y, iconPx, iconPx, u0, v0, u0 + du, v0 + du);
 			return;
 		}
 		String[] rows = switch (icon == null ? "" : icon) {
@@ -108,6 +113,7 @@ public final class StructureIcons {
 			case "end_cities" -> END_CITY;
 			default -> DEFAULT;
 		};
+		double factor = size / 11.0D;
 		for (int r = 0; r < rows.length; r++) {
 			String line = rows[r];
 			for (int c = 0; c < line.length(); ) {
@@ -117,7 +123,11 @@ public final class StructureIcons {
 					run++;
 				}
 				if (ch != '.') {
-					extractor.fill(x + c, y + r, x + c + run, y + r + 1, colorFor(ch));
+					int px = (int) Math.round(c * factor);
+					int pw = (int) Math.round((c + run) * factor);
+					int py = (int) Math.round(r * factor);
+					int ph = (int) Math.round((r + 1) * factor);
+					extractor.fill(x + px, y + py, x + pw, y + ph, colorFor(ch));
 				}
 				c += run;
 			}

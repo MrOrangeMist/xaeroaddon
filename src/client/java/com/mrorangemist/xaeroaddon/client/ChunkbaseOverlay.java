@@ -97,17 +97,23 @@ public final class ChunkbaseOverlay {
 					extractor.fill(screenX - 3, screenY - 3, screenX + 3, screenY + 3, 0x80000000);
 					extractor.fill(screenX - 2, screenY - 2, screenX + 2, screenY + 2, marker.color());
 				} else if (icons) {
-					StructureIcons.render(extractor, marker.icon(), marker.color(), screenX - 5, screenY - 5);
+					boolean big = labels;
+					int size = big ? 22 : 11;
+					int half = size / 2;
+					StructureIcons.render(extractor, marker.icon(), marker.color(), screenX - half, screenY - half, size);
 					if (marker.elytra()) {
-						extractor.fill(screenX + 3, screenY - 7, screenX + 7, screenY - 3, 0xFF000000);
-						extractor.fill(screenX + 4, screenY - 6, screenX + 6, screenY - 4, 0xFFFFD700);
+						int badge = big ? 5 : 4;
+						extractor.fill(screenX + half - badge - 1, screenY - half - 1,
+								screenX + half + 1, screenY - half + badge + 1, 0xFF000000);
+						extractor.fill(screenX + half - badge, screenY - half,
+								screenX + half, screenY - half + badge, 0xFFFFD700);
 					}
 					if (labels) {
 						String label = marker.label();
 						int labelWidth = font.width(label);
-						extractor.fill(screenX - labelWidth / 2 - 1, screenY + 10, screenX + labelWidth / 2 + 2,
-								screenY + 19, 0x90000000);
-						extractor.text(font, label, screenX - labelWidth / 2, screenY + 11, 0xFFFFFFFF);
+						extractor.fill(screenX - labelWidth / 2 - 1, screenY + half + 1,
+								screenX + labelWidth / 2 + 2, screenY + half + 10, 0x90000000);
+						extractor.text(font, label, screenX - labelWidth / 2, screenY + half + 2, 0xFFFFFFFF);
 					}
 				} else {
 					extractor.fill(screenX - 4, screenY - 4, screenX + 4, screenY + 4, 0xB4000000);
