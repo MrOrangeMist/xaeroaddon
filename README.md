@@ -46,3 +46,7 @@
 ## Лицензия
 
 MIT
+
+## Готовый jar
+
+Собранный мод лежит в репозитории: [`artifacts/xaeroaddon-1.0.0-mc26.3-fabric.jar`](artifacts/xaeroaddon-1.0.0-mc26.3-fabric.jar) (ветка `vibe/chunkbase-structures-2c7ea2`).
