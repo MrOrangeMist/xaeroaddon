@@ -13,9 +13,9 @@ public final class StructureIcons {
 			"..WWWWWWW..",
 			".WWWWWWWWW.",
 			".DCCCCCCCD.",
-			".DCWCCCWCD.",
-			".DCCCWCCCD.",
-			".DCCCDCCCD.",
+			".DCCCCCCCD.",
+			".DCWDDCWCD.",
+			".DCWDDCWCD.",
 			".DDDDDDDDD.",
 			"..........."
 	};
@@ -65,10 +65,10 @@ public final class StructureIcons {
 	private static final String[] HUT = {
 			"...........",
 			"..DDDDDDD..",
-			"..DCCCCCD..",
-			"..DCWCCWCD.",
-			"..DCCCCCD..",
-			"..DDDDDDD..",
+			".DCCCCCCCD.",
+			".DCWCCWCCD.",
+			".DCCCCCCCD.",
+			".DDDDDDDDD.",
 			"...D...D...",
 			"...D...D...",
 			"..DD...DD..",
@@ -105,14 +105,14 @@ public final class StructureIcons {
 	};
 
 	private static final String[] SHIP = {
-			"......W....",
-			"......W....",
-			"......W....",
-			"......W....",
-			"....DDD....",
-			"..DDCCCD...",
-			".DCCCCCDD..",
-			".DCCCCCCCD.",
+			".....WWW...",
+			".....WWW...",
+			".....WW....",
+			".....W.....",
+			"..D..W..D..",
+			"..DD.W.DD..",
+			"..DDDWDDD..",
+			".DCCCCCCCC.",
 			".DCCCCCCCCD",
 			"..DDDDDDDD.",
 			"..........."
@@ -190,15 +190,15 @@ public final class StructureIcons {
 
 	private static final String[] TRAIL = {
 			"...........",
-			"......CC...",
-			".....CCC...",
-			"....CCC....",
-			"....CCC....",
-			"...CCC.....",
-			"...CCC.....",
-			"..CCC......",
-			"..CCC......",
-			".CC........",
+			".....CC....",
+			"....CWCC...",
+			"...CWCCC...",
+			"...CCCC....",
+			"...CCCCC...",
+			"....CCCC...",
+			"....DCCC...",
+			".....DCC...",
+			"......DD...",
 			"..........."
 	};
 

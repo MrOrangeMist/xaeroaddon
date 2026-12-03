@@ -1,0 +1,88 @@
+package com.mrorangemist.xaeroaddon.client;
+
+import java.util.Map;
+import java.util.Set;
+
+public final class BiomeRules {
+
+	private record Rule(boolean allowMode, Set<String> biomes) {
+	}
+
+	private static final Set<String> OCEAN_BIOMES = Set.of(
+			"ocean", "deep_ocean", "warm_ocean", "lukewarm_ocean", "deep_lukewarm_ocean",
+			"cold_ocean", "deep_cold_ocean", "frozen_ocean", "deep_frozen_ocean");
+
+	private static final Set<String> BEACH_BIOMES = Set.of("beach", "snowy_beach", "stony_shore");
+
+	private static final Map<String, Rule> RULES = Map.ofEntries(
+			Map.entry("swamp_huts", new Rule(true, Set.of("swamp", "mangrove_swamp"))),
+			Map.entry("jungle_temples", new Rule(true,
+					Set.of("jungle", "sparse_jungle", "bamboo_jungle", "jungle_hills"))),
+			Map.entry("desert_pyramids", new Rule(true, Set.of("desert"))),
+			Map.entry("igloos", new Rule(true, Set.of(
+					"snowy_plains", "snowy_taiga", "snowy_taiga_hills", "snowy_slopes", "ice_spikes",
+					"frozen_peaks", "jagged_peaks", "grove"))),
+			Map.entry("ocean_monuments", new Rule(true, Set.of(
+					"deep_ocean", "deep_lukewarm_ocean", "deep_cold_ocean", "deep_frozen_ocean"))),
+			Map.entry("ocean_ruins", new Rule(true, union(OCEAN_BIOMES, BEACH_BIOMES))),
+			Map.entry("shipwrecks", new Rule(true, union(OCEAN_BIOMES, BEACH_BIOMES))),
+			Map.entry("buried_treasures", new Rule(true, BEACH_BIOMES)),
+			Map.entry("woodland_mansions", new Rule(true, Set.of("dark_forest"))),
+			Map.entry("villages", new Rule(true, Set.of(
+					"plains", "sunflower_plains", "snowy_plains", "savanna", "savanna_plateau",
+					"windswept_savanna", "desert", "taiga", "snowy_taiga", "snowy_taiga_hills"))),
+			Map.entry("pillager_outposts", new Rule(false, union(OCEAN_BIOMES, Set.of("river", "frozen_river")))),
+			Map.entry("trail_ruins", new Rule(true, Set.of(
+					"taiga", "snowy_taiga", "old_growth_pine_taiga", "old_growth_spruce_taiga",
+					"old_growth_birch_forest", "jungle", "desert"))),
+			Map.entry("ancient_cities", new Rule(true, Set.of("deep_dark"))),
+			Map.entry("nether_fossils", new Rule(true, Set.of("soul_sand_valley"))),
+			Map.entry("bastion_remnant", new Rule(false, Set.of("basalt_deltas"))));
+
+	private static int hiddenCount;
+	private static boolean lastComputeHadData;
+
+	private static Set<String> union(Set<String> a, Set<String> b) {
+		java.util.HashSet<String> result = new java.util.HashSet<>(a);
+		result.addAll(b);
+		return Set.copyOf(result);
+	}
+
+	public static boolean validate(String setId, String icon, int blockX, int blockZ) {
+		Rule rule = RULES.get(icon != null ? icon : setId);
+		if (rule == null) {
+			rule = RULES.get(setId);
+		}
+		if (rule == null) {
+			return true;
+		}
+		String biome = XaeroBiomeSource.biomeAt(blockX, blockZ);
+		if (biome == null) {
+			return true;
+		}
+		boolean matches = rule.allowMode() == rule.biomes().contains(biome);
+		if (!matches) {
+			hiddenCount++;
+		}
+		return matches;
+	}
+
+	public static void resetCounters() {
+		hiddenCount = 0;
+	}
+
+	public static int hiddenCount() {
+		return hiddenCount;
+	}
+
+	public static void setLastComputeHadData(boolean value) {
+		lastComputeHadData = value;
+	}
+
+	public static boolean lastComputeHadData() {
+		return lastComputeHadData;
+	}
+
+	private BiomeRules() {
+	}
+}

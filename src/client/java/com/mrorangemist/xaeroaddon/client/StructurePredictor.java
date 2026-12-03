@@ -31,6 +31,8 @@ public final class StructurePredictor {
 	public static List<StructureMarker> compute(Minecraft mc, long seed, ResourceKey<Level> dim, ChunkbaseEngine.ViewRect rect,
 			java.util.function.Predicate<String> enabled) {
 		List<StructureMarker> markers = new ArrayList<>();
+		BiomeRules.resetCounters();
+		BiomeRules.setLastComputeHadData(XaeroBiomeSource.available());
 		for (VanillaStructureSets.SetSpec spec : VanillaStructureSets.all()) {
 			String path = spec.id();
 			StructureSetMeta.Meta meta = StructureSetMeta.forSet(path);
@@ -164,6 +166,9 @@ public final class StructurePredictor {
 		}
 		int offX = offset != null ? offset[0] : 0;
 		int offZ = offset != null ? offset[1] : 0;
+		if (!BiomeRules.validate(setId, icon, pos.x() * 16 + 8, pos.z() * 16 + 8)) {
+			return;
+		}
 		markers.add(new StructureMarker(setId, icon, resolved.label(), resolved.symbol(), resolved.color(),
 				pos.x(), pos.z(), offX, offZ));
 	}

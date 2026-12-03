@@ -1,6 +1,7 @@
 package com.mrorangemist.xaeroaddon.client.mixin;
 
 import com.mrorangemist.xaeroaddon.client.ChunkbaseOverlay;
+import com.mrorangemist.xaeroaddon.client.XaeroBiomeSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.ResourceKey;
@@ -40,6 +41,7 @@ public abstract class MixinGuiMap {
 						: null;
 			}
 			if (viewedDim != null) {
+				XaeroBiomeSource.setProcessor(mapProcessor);
 				ChunkbaseOverlay.render(extractor, cameraX, cameraZ, scale, mouseX, mouseY, viewedDim);
 			}
 		} catch (Exception e) {

@@ -15,12 +15,11 @@ public final class ChunkbaseOverlay {
 	public record ScreenMarker(StructureMarker marker, int screenX, int screenY) {
 	}
 
-	public record Chip(String setId, String symbol, String label, int color, boolean on, int x, int y, int w, int h) {
+	public record UiButton(String id, int x, int y, int w, int h) {
 	}
 
-	public static final String ALL_OFF_CHIP = "__all_off__";
-	public static final String ALL_ON_CHIP = "__all_on__";
-	public static final int HOVER_RADIUS_SQ = 400;
+	public static final String FILTER_BUTTON = "filter";
+	public static final int HOVER_RADIUS_SQ = 144;
 	private static final double DOT_ZOOM = 0.15D;
 	private static final double ICON_ZOOM = 0.35D;
 	private static final double LABEL_ZOOM = 0.8D;
@@ -28,7 +27,7 @@ public final class ChunkbaseOverlay {
 	private static final long ERROR_LOG_INTERVAL_NANOS = 60_000_000_000L;
 
 	private static final List<ScreenMarker> HITS = new ArrayList<>();
-	private static final List<Chip> CHIPS = new ArrayList<>();
+	private static volatile UiButton filterButton;
 	private static volatile long lastErrorNanos;
 
 	public static List<ScreenMarker> snapshotHits() {
@@ -37,22 +36,18 @@ public final class ChunkbaseOverlay {
 		}
 	}
 
-	public static List<Chip> snapshotChips() {
-		synchronized (CHIPS) {
-			return new ArrayList<>(CHIPS);
-		}
+	public static UiButton filterButton() {
+		return filterButton;
 	}
 
 	public static void render(GuiGraphicsExtractor extractor, double cameraX, double cameraZ, double scale,
-			int mouseWindowX, int mouseWindowY, ResourceKey<Level> viewedDim) {
+			int mouseX, int mouseY, ResourceKey<Level> viewedDim) {
 		ChunkbaseState state = ChunkbaseState.get();
 		if (!state.isActive()) {
 			synchronized (HITS) {
 				HITS.clear();
 			}
-			synchronized (CHIPS) {
-				CHIPS.clear();
-			}
+			filterButton = null;
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
@@ -64,8 +59,6 @@ public final class ChunkbaseOverlay {
 		int guiHeight = extractor.guiHeight();
 		int halfWidth = guiWidth / 2;
 		int halfHeight = guiHeight / 2;
-		int mouseGuiX = (int) (mouseWindowX / guiScale);
-		int mouseGuiY = (int) (mouseWindowY / guiScale);
 		double pxPerBlock = scale / guiScale;
 		int halfChunksX = (int) (halfWidth / pxPerBlock / 16.0D) + 2;
 		int halfChunksZ = (int) (halfHeight / pxPerBlock / 16.0D) + 2;
@@ -78,12 +71,12 @@ public final class ChunkbaseOverlay {
 		ChunkbaseEngine.ComputeResult result = state.getEngine().current();
 		List<ScreenMarker> hits = new ArrayList<>();
 		Font font = mc.font;
+		ScreenMarker hovered = null;
 		if (result != null && sameDim(result.dim(), viewedDim)) {
 			boolean dots = pxPerBlock < DOT_ZOOM;
 			boolean icons = pxPerBlock >= ICON_ZOOM;
 			boolean labels = pxPerBlock >= LABEL_ZOOM;
 			HashSet<Long> seen = dots ? new HashSet<>() : null;
-			ScreenMarker hovered = null;
 			double bestDist = Double.MAX_VALUE;
 			for (StructureMarker marker : result.markers()) {
 				if (!state.isEnabled(marker.setId())) {
@@ -115,8 +108,8 @@ public final class ChunkbaseOverlay {
 					extractor.fill(screenX - 3, screenY - 3, screenX + 3, screenY + 3, marker.color());
 					extractor.fill(screenX - 1, screenY - 1, screenX + 1, screenY + 1, 0xFFF2F2F2);
 				}
-				double dx = mouseGuiX - screenX;
-				double dy = mouseGuiY - screenY;
+				double dx = mouseX - screenX;
+				double dy = mouseY - screenY;
 				double distSq = dx * dx + dy * dy;
 				if (distSq <= HOVER_RADIUS_SQ && distSq < bestDist) {
 					bestDist = distSq;
@@ -127,17 +120,12 @@ public final class ChunkbaseOverlay {
 			if (hovered != null) {
 				StructureMarker marker = hovered.marker();
 				String text = marker.label() + " [" + marker.blockX() + ", " + marker.blockZ() + "] | ЛКМ: метка";
-				drawTooltip(extractor, font, text, mouseGuiX, mouseGuiY, guiWidth);
+				drawTooltip(extractor, font, text, mouseX, mouseY, guiWidth);
 			}
 		}
 		synchronized (HITS) {
 			HITS.clear();
 			HITS.addAll(hits);
-		}
-		List<Chip> chips = drawChips(extractor, font, state, mouseGuiX, mouseGuiY, guiWidth);
-		synchronized (CHIPS) {
-			CHIPS.clear();
-			CHIPS.addAll(chips);
 		}
 		String lastError = state.getEngine().lastError();
 		String status = "Chunkbase: сид " + state.getSeed();
@@ -152,82 +140,27 @@ public final class ChunkbaseOverlay {
 			status += " | расчёт...";
 		} else {
 			status += " | точек: " + result.markers().size() + " (на карте: " + hits.size() + ")";
+			int hidden = BiomeRules.hiddenCount();
+			if (hidden > 0 && BiomeRules.lastComputeHadData()) {
+				status += " | скрыто по биомам: " + hidden;
+			}
 		}
 		int statusWidth = font.width(status);
 		extractor.fill(2, 2, statusWidth + 6, 14, 0x90000000);
 		extractor.text(font, status, 4, 4, statusColor);
+		int buttonX = statusWidth + 10;
+		int buttonW = font.width("Фильтр") + 8;
+		boolean overButton = isOver(mouseX, mouseY, buttonX, 2, buttonW, 12);
+		extractor.fill(buttonX, 2, buttonX + buttonW, 14, overButton ? 0xE03A3A3A : 0x90000000);
+		extractor.text(font, "Фильтр", buttonX + 4, 4, 0xFFFFFFFF);
+		filterButton = new UiButton(FILTER_BUTTON, buttonX, 2, buttonW, 12);
+		if (overButton) {
+			drawTooltip(extractor, font, "Показывать структуры и сид (K)", mouseX, mouseY, guiWidth);
+		}
 	}
 
-	private static List<Chip> drawChips(GuiGraphicsExtractor extractor, Font font, ChunkbaseState state,
-			int mouseGuiX, int mouseGuiY, int guiWidth) {
-		List<Chip> chips = new ArrayList<>();
-		int x = 4;
-		int y = 17;
-		Chip hovered = null;
-		for (String setId : StructureSetMeta.orderedIds()) {
-			StructureSetMeta.Meta meta = StructureSetMeta.forSet(setId);
-			if (meta == null) {
-				continue;
-			}
-			boolean on = state.isEnabled(setId);
-			int w = font.width(meta.symbol()) + 7;
-			if (x + w > guiWidth - 4) {
-				x = 4;
-				y += 13;
-			}
-			drawChip(extractor, font, x, y, w, meta.color(), meta.symbol(), on);
-			Chip chip = new Chip(setId, meta.symbol(), meta.label(), meta.color(), on, x - 1, y - 1, w + 2, 12);
-			if (isChipHovered(chip, mouseGuiX, mouseGuiY)) {
-				hovered = chip;
-			}
-			chips.add(chip);
-			x += w + 3;
-		}
-		if (x + 10 > guiWidth - 4) {
-			x = 4;
-			y += 13;
-		} else {
-			x += 8;
-		}
-		int wAll = font.width("−") + 7;
-		boolean anyOn = StructureSetMeta.orderedIds().stream().anyMatch(state::isEnabled);
-		drawChip(extractor, font, x, y, wAll, 0xFFAAAAAA, "−", false);
-		Chip allOff = new Chip(ALL_OFF_CHIP, "−", "Скрыть все структуры", 0xFFAAAAAA, false, x - 1, y - 1, wAll + 2, 12);
-		if (isChipHovered(allOff, mouseGuiX, mouseGuiY)) {
-			hovered = allOff;
-		}
-		chips.add(allOff);
-		x += wAll + 3;
-		int wAllOn = font.width("+") + 7;
-		drawChip(extractor, font, x, y, wAllOn, 0xFFAAAAAA, "+", true);
-		Chip allOn = new Chip(ALL_ON_CHIP, "+", "Показать все структуры", 0xFFAAAAAA, anyOn, x - 1, y - 1, wAllOn + 2, 12);
-		if (isChipHovered(allOn, mouseGuiX, mouseGuiY)) {
-			hovered = allOn;
-		}
-		chips.add(allOn);
-		if (hovered != null) {
-			String text = hovered.label() + " | ЛКМ: " + (hovered.on() ? "скрыть" : "показать");
-			drawTooltip(extractor, font, text, mouseGuiX, mouseGuiY, guiWidth);
-		}
-		return chips;
-	}
-
-	private static void drawChip(GuiGraphicsExtractor extractor, Font font, int x, int y, int w, int color,
-			String symbol, boolean on) {
-		if (on) {
-			extractor.fill(x - 1, y - 1, x + w + 1, y + 11, 0xC0000000);
-			extractor.fill(x, y, x + w, y + 10, color);
-		} else {
-			extractor.fill(x - 1, y - 1, x + w + 1, y + 11, 0x60000000);
-			extractor.fill(x, y, x + w, y + 10, 0xFF2A2A2A);
-		}
-		extractor.text(font, symbol, x + 3, y + 1, on ? 0xFFFFFFFF : 0xFF909090);
-	}
-
-	private static boolean isChipHovered(Chip chip, int mouseGuiX, int mouseGuiY) {
-		double dx = mouseGuiX - (chip.x() + chip.w() / 2.0D);
-		double dy = mouseGuiY - (chip.y() + chip.h() / 2.0D);
-		return dx * dx + dy * dy <= 144.0D;
+	private static boolean isOver(int mouseX, int mouseY, int x, int y, int w, int h) {
+		return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
 	}
 
 	private static void drawTooltip(GuiGraphicsExtractor extractor, Font font, String text, int mouseGuiX,

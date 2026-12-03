@@ -3,8 +3,10 @@ package com.mrorangemist.xaeroaddon.client;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+
 import java.util.List;
 
 public final class ChunkbaseClicks {
@@ -26,26 +28,11 @@ public final class ChunkbaseClicks {
 		if (!state.isActive()) {
 			return;
 		}
-		List<ChunkbaseOverlay.Chip> chips = ChunkbaseOverlay.snapshotChips();
-		for (ChunkbaseOverlay.Chip chip : chips) {
-			if (event.x() >= chip.x() && event.x() < chip.x() + chip.w()
-					&& event.y() >= chip.y() && event.y() < chip.y() + chip.h()) {
-				Minecraft mc = Minecraft.getInstance();
-				if (chip.setId().equals(ChunkbaseOverlay.ALL_OFF_CHIP) || chip.setId().equals(ChunkbaseOverlay.ALL_ON_CHIP)) {
-					state.setAll(chip.setId().equals(ChunkbaseOverlay.ALL_ON_CHIP));
-					if (mc.player != null) {
-						mc.player.sendOverlayMessage(Component.literal(chip.setId().equals(ChunkbaseOverlay.ALL_ON_CHIP)
-								? "Все структуры показаны" : "Все структуры скрыты"));
-					}
-					return;
-				}
-				state.setEnabled(chip.setId(), !chip.on());
-				if (mc.player != null) {
-					mc.player.sendOverlayMessage(Component.literal(
-							chip.label() + ": " + (chip.on() ? "скрыто" : "показано")));
-				}
-				return;
-			}
+		ChunkbaseOverlay.UiButton button = ChunkbaseOverlay.filterButton();
+		if (button != null && event.x() >= button.x() && event.x() < button.x() + button.w()
+				&& event.y() >= button.y() && event.y() < button.y() + button.h()) {
+			openFilterScreen();
+			return;
 		}
 		List<ChunkbaseOverlay.ScreenMarker> hits = ChunkbaseOverlay.snapshotHits();
 		if (hits.isEmpty()) {
@@ -77,6 +64,12 @@ public final class ChunkbaseClicks {
 		} else if (mc.player != null) {
 			mc.player.sendOverlayMessage(Component.literal("Такая метка уже есть или миникарта Xaero недоступна."));
 		}
+	}
+
+	public static void openFilterScreen() {
+		Minecraft mc = Minecraft.getInstance();
+		Screen current = mc.gui.screen();
+		mc.setScreenAndShow(new ChunkbaseScreen(current));
 	}
 
 	private ChunkbaseClicks() {

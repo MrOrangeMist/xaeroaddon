@@ -14,10 +14,16 @@ public class ChunkbaseScreen extends Screen {
 	private static final int BUTTON_WIDTH = 150;
 	private static final int BUTTON_HEIGHT = 18;
 
+	private final Screen parent;
 	private EditBox seedBox;
 
 	public ChunkbaseScreen() {
+		this(null);
+	}
+
+	public ChunkbaseScreen(Screen parent) {
 		super(Component.literal("Chunkbase — предсказание структур"));
+		this.parent = parent;
 	}
 
 	@Override
@@ -32,24 +38,32 @@ public class ChunkbaseScreen extends Screen {
 				.bounds(this.width / 2 - 100, 50, 98, 20).build());
 		addRenderableWidget(Button.builder(Component.literal("Выключить"), b -> ChunkbaseState.get().clear())
 				.bounds(this.width / 2 + 2, 50, 98, 20).build());
+		addRenderableWidget(Button.builder(Component.literal("Все структуры: вкл"), b -> {
+			ChunkbaseState.get().setAll(true);
+			this.rebuildWidgets();
+		}).bounds(this.width / 2 - BUTTON_WIDTH - 4, 74, BUTTON_WIDTH, 18).build());
+		addRenderableWidget(Button.builder(Component.literal("Все структуры: выкл"), b -> {
+			ChunkbaseState.get().setAll(false);
+			this.rebuildWidgets();
+		}).bounds(this.width / 2 + 4, 74, BUTTON_WIDTH, 18).build());
 		List<Map.Entry<String, StructureSetMeta.Meta>> entries = new ArrayList<>(StructureSetMeta.allSets().entrySet());
-		int perColumn = Math.max(4, (this.height - 110) / BUTTON_HEIGHT);
+		int perColumn = Math.max(4, (this.height - 135) / BUTTON_HEIGHT);
 		for (int i = 0; i < entries.size(); i++) {
 			String setId = entries.get(i).getKey();
 			StructureSetMeta.Meta meta = entries.get(i).getValue();
 			int column = i / perColumn;
 			int row = i % perColumn;
 			int x = this.width / 2 - BUTTON_WIDTH - 4 + column * (BUTTON_WIDTH + 8);
-			int y = 84 + row * BUTTON_HEIGHT;
+			int y = 98 + row * BUTTON_HEIGHT;
 			if (y + BUTTON_HEIGHT > this.height - 30) {
 				break;
 			}
 			boolean enabled = state.isEnabled(setId);
-			String label = (enabled ? "\u2714 " : "\u2716 ") + meta.label();
+			String label = (enabled ? "✔ " : "✖ ") + meta.label();
 			addRenderableWidget(Button.builder(Component.literal(label), b -> {
 				boolean newValue = !ChunkbaseState.get().isEnabled(setId);
 				ChunkbaseState.get().setEnabled(setId, newValue);
-				b.setMessage(Component.literal((newValue ? "\u2714 " : "\u2716 ") + meta.label()));
+				b.setMessage(Component.literal((newValue ? "✔ " : "✖ ") + meta.label()));
 			}).bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT - 2).build());
 		}
 		addRenderableWidget(Button.builder(Component.literal("Готово"), b -> onClose())
@@ -70,6 +84,10 @@ public class ChunkbaseScreen extends Screen {
 	@Override
 	public void onClose() {
 		applySeed();
-		super.onClose();
+		if (parent != null && this.minecraft != null) {
+			this.minecraft.setScreenAndShow(parent);
+		} else {
+			super.onClose();
+		}
 	}
 }
