@@ -92,7 +92,7 @@ public final class ChunkbaseOverlay {
 				int textX = Math.min(mouseGuiX + 10, guiWidth - textWidth - 4);
 				int textY = Math.max(mouseGuiY - 22, 2);
 				extractor.fill(textX - 2, textY - 2, textX + textWidth + 2, textY + 11, 0xC0101010);
-				extractor.text(font, text, textX, textY, 0xFFFFFF);
+				extractor.text(font, text, textX, textY, 0xFFFFFFFF);
 			}
 		}
 		synchronized (HITS) {
@@ -105,7 +105,7 @@ public final class ChunkbaseOverlay {
 						: " | точек: " + result.markers().size() + " | видимых: " + hits.size());
 		int statusWidth = font.width(status);
 		extractor.fill(2, 2, statusWidth + 6, 14, 0x90000000);
-		extractor.text(font, status, 4, 4, 0xFFFFFF);
+		extractor.text(font, status, 4, 4, 0xFFFFFFFF);
 	}
 
 	private static boolean sameDim(ResourceKey<Level> a, ResourceKey<Level> b) {

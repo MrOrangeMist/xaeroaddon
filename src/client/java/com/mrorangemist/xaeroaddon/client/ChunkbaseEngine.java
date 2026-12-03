@@ -65,8 +65,15 @@ public final class ChunkbaseEngine {
 			if (mc.getConnection() == null) {
 				return;
 			}
-			List<StructureMarker> markers = StructurePredictor.compute(mc, seed, dim, rect,
-					setId -> ChunkbaseState.get().isEnabled(setId));
+			List<StructureMarker> markers;
+			try {
+				markers = StructurePredictor.compute(mc, seed, dim, rect,
+						setId -> ChunkbaseState.get().isEnabled(setId));
+			} catch (Exception e) {
+				XaeroAddonClient.LOGGER.error("Chunkbase: compute failed for {} rect {}..{} x {}..{}",
+						dim.identifier(), rect.minChunkX(), rect.maxChunkX(), rect.minChunkZ(), rect.maxChunkZ(), e);
+				return;
+			}
 			if (genAtSubmit == generation) {
 				result = new ComputeResult(seed, dim, rect, markers);
 				XaeroAddonClient.LOGGER.info("Chunkbase: computed {} markers for {} rect {}..{} x {}..{}",
