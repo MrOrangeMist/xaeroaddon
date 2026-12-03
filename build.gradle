@@ -17,8 +17,9 @@ def fetchXaeroLib = tasks.register('fetchXaeroLibs') {
 			def out = xaeroLibFiles[i]
 			if (!out.exists()) {
 				out.parentFile.mkdirs()
-				def slug = (lib =~ /libs\/(xaeroworldmap|xaerominimap)-/)[0][1]
-				def version = (lib =~ /-((?:fabric|forge|neoforge)-.+\.jar)$/)[0][1]
+				def localSlug = (lib =~ /libs\/(xaeroworldmap|xaerominimap)-/)[0][1]
+				def slug = localSlug == "xaeroworldmap" ? "xaeros-world-map" : "xaeros-minimap"
+				def version = (lib =~ /-((?:fabric|forge|neoforge)-.+)\.jar$/)[0][1]
 				def conn = new URL("https://api.modrinth.com/v2/project/${slug}/version").openConnection() as HttpURLConnection
 				conn.setRequestProperty("User-Agent", "xaeroaddon-build")
 				def versions = new JsonSlurper().parse(conn.inputStream)
