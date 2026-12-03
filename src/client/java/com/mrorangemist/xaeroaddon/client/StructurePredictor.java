@@ -50,10 +50,15 @@ public final class StructurePredictor {
 				continue;
 			}
 			StructurePlacement placement = set.placement();
-			if (placement instanceof RandomSpreadStructurePlacement spread) {
-				collectRandomSpread(seed, rect, markers, path, meta, set, spread);
-			} else if (placement instanceof ConcentricRingsStructurePlacement rings && dim == Level.OVERWORLD) {
-				collectConcentricRings(seed, rect, markers, path, meta == null ? fallbackMeta(path) : meta, rings);
+			try {
+				if (placement instanceof RandomSpreadStructurePlacement spread) {
+					collectRandomSpread(seed, rect, markers, path, meta, set, spread);
+				} else if (placement instanceof ConcentricRingsStructurePlacement rings
+						&& dim.identifier().equals(Level.OVERWORLD.identifier())) {
+					collectConcentricRings(seed, rect, markers, path, meta == null ? fallbackMeta(path) : meta, rings);
+				}
+			} catch (Throwable t) {
+				XaeroAddonClient.LOGGER.error("Chunkbase: structure set {} failed", path, t);
 			}
 		}
 		return markers;
@@ -65,8 +70,8 @@ public final class StructurePredictor {
 
 	private static boolean matchesDimension(String dimKey, ResourceKey<Level> dim) {
 		return switch (dimKey) {
-			case "overworld" -> dim == Level.OVERWORLD;
-			case "nether" -> dim == Level.NETHER;
+			case "overworld" -> dim.identifier().equals(Level.OVERWORLD.identifier());
+			case "nether" -> dim.identifier().equals(Level.NETHER.identifier());
 			case "end" -> dim.identifier().getPath().equals("the_end");
 			default -> true;
 		};

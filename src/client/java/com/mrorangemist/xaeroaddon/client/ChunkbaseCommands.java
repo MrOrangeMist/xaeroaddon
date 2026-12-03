@@ -6,6 +6,8 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 
 public final class ChunkbaseCommands {
 
@@ -16,6 +18,11 @@ public final class ChunkbaseCommands {
 							long seed = LongArgumentType.getLong(ctx, "seed");
 							ChunkbaseState.get().setSeed(seed);
 							feedback(ctx, "Chunkbase включён. Сид: " + seed + ". Открой карту (M) — структуры отмечены.");
+							runProbe(ctx, seed);
+							return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+						}))
+						.then(ClientCommands.literal("test").executes(ctx -> {
+							runProbe(ctx, ChunkbaseState.get().getSeed());
 							return com.mojang.brigadier.Command.SINGLE_SUCCESS;
 						}))
 						.then(ClientCommands.literal("off").executes(ctx -> {
@@ -29,6 +36,13 @@ public final class ChunkbaseCommands {
 							return com.mojang.brigadier.Command.SINGLE_SUCCESS;
 						}))
 		));
+	}
+
+	private static void runProbe(CommandContext<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> ctx, long seed) {
+		ResourceKey<Level> dim = ctx.getSource().getPlayer() != null
+				? ctx.getSource().getPlayer().level().dimension()
+				: Level.OVERWORLD;
+		ChunkbaseState.get().getEngine().probe(seed, dim, message -> feedback(ctx, message));
 	}
 
 	private static void feedback(CommandContext<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> ctx, String message) {

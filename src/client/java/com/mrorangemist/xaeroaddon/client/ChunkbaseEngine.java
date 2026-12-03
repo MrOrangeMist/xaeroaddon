@@ -2,6 +2,7 @@ package com.mrorangemist.xaeroaddon.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
@@ -31,11 +32,13 @@ public final class ChunkbaseEngine {
 	});
 	private volatile long generation;
 	private volatile ComputeResult result;
+	private volatile String lastError;
 	private volatile long lastRequestNanos;
 
 	public void invalidate() {
 		generation++;
 		result = null;
+		lastError = null;
 	}
 
 	public ChunkbaseEngine() {
@@ -69,11 +72,13 @@ public final class ChunkbaseEngine {
 			try {
 				markers = StructurePredictor.compute(mc, seed, dim, rect,
 						setId -> ChunkbaseState.get().isEnabled(setId));
-			} catch (Exception e) {
+			} catch (Throwable t) {
+				lastError = t.toString();
 				XaeroAddonClient.LOGGER.error("Chunkbase: compute failed for {} rect {}..{} x {}..{}",
-						dim.identifier(), rect.minChunkX(), rect.maxChunkX(), rect.minChunkZ(), rect.maxChunkZ(), e);
+						dim.identifier(), rect.minChunkX(), rect.maxChunkX(), rect.minChunkZ(), rect.maxChunkZ(), t);
 				return;
 			}
+			lastError = null;
 			if (genAtSubmit == generation) {
 				result = new ComputeResult(seed, dim, rect, markers);
 				XaeroAddonClient.LOGGER.info("Chunkbase: computed {} markers for {} rect {}..{} x {}..{}",
@@ -85,6 +90,44 @@ public final class ChunkbaseEngine {
 
 	public ComputeResult current() {
 		return result;
+	}
+
+	public String lastError() {
+		return lastError;
+	}
+
+	public void probe(long seed, ResourceKey<Level> dim, java.util.function.Consumer<String> callback) {
+		long genAtSubmit = generation;
+		ChunkPos center = new ChunkPos(0, 0);
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null) {
+			center = mc.player.chunkPosition();
+		}
+		ChunkPos c = center;
+		ViewRect rect = new ViewRect(c.x() - 8, c.z() - 8, c.x() + 8, c.z() + 8);
+		executor.execute(() -> {
+			if (genAtSubmit != generation) {
+				return;
+			}
+			if (mc.getConnection() == null) {
+				return;
+			}
+			String message;
+			try {
+				long t0 = System.nanoTime();
+				List<StructureMarker> markers = StructurePredictor.compute(mc, seed, dim, rect,
+						setId -> ChunkbaseState.get().isEnabled(setId));
+				long ms = (System.nanoTime() - t0) / 1_000_000L;
+				message = "Тест расчёта: " + markers.size() + " структур за " + ms
+						+ " мс (17x17 чанков вокруг тебя)";
+			} catch (Throwable t) {
+				lastError = t.toString();
+				XaeroAddonClient.LOGGER.error("Chunkbase: probe failed", t);
+				message = "Тест расчёта УПАЛ: " + t.getClass().getName() + ": " + t.getMessage();
+			}
+			String result = message;
+			mc.execute(() -> callback.accept(result));
+		});
 	}
 
 	public void shutdown() {
