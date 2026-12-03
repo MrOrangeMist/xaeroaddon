@@ -3,6 +3,8 @@
 	"package": "com.mrorangemist.xaeroaddon.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"AccessorAbstractSpreadingStructurePlacement",
+		"MixinGuiMap"
 	],
 	"injectors": {
 		"defaultRequire": 1
