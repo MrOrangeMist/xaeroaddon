@@ -2,11 +2,39 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
-repositories {
-	maven {
-		name = 'Modrinth'
-		url = 'https://maven.modrinth.com/'
+import groovy.json.JsonSlurper
+
+def xaeroLibs = [
+		"libs/xaeroworldmap-${project.xaero_world_map_version}.jar",
+		"libs/xaerominimap-${project.xaero_minimap_version}.jar"
+]
+def xaeroLibFiles = xaeroLibs.collect { new File(projectDir, it) }
+
+def fetchXaeroLib = tasks.register('fetchXaeroLibs') {
+	outputs.files(xaeroLibFiles)
+	doLast {
+		xaeroLibs.eachWithIndex { lib, i ->
+			def out = xaeroLibFiles[i]
+			if (!out.exists()) {
+				out.parentFile.mkdirs()
+				def localSlug = (lib =~ /libs\/(xaeroworldmap|xaerominimap)-/)[0][1]
+				def slug = localSlug == "xaeroworldmap" ? "xaeros-world-map" : "xaeros-minimap"
+				def version = (lib =~ /-((?:fabric|forge|neoforge)-.+)\.jar$/)[0][1]
+				def conn = new URL("https://api.modrinth.com/v2/project/${slug}/version").openConnection() as HttpURLConnection
+				conn.setRequestProperty("User-Agent", "xaeroaddon-build")
+				def versions = new JsonSlurper().parse(conn.inputStream)
+				def entry = versions.find { it.version_number == version }
+				if (entry == null) throw new GradleException("Modrinth version not found for ${lib}")
+				logger.lifecycle("Downloading ${entry.files[0].url}")
+				new URL(entry.files[0].url).withInputStream { ins ->
+					out.withOutputStream { os -> os << ins }
+				}
+			}
+		}
 	}
+}
+
+repositories {
 }
 
 loom {
@@ -26,8 +54,11 @@ dependencies {
 
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-	implementation "maven.modrinth:xaeros-world-map:${project.xaero_world_map_version}"
-	implementation "maven.modrinth:xaeros-minimap:${project.xaero_minimap_version}"
+	implementation files(xaeroLibFiles)
+}
+
+tasks.matching { it.name in ['compileJava', 'compileClientJava'] }.configureEach {
+	dependsOn fetchXaeroLib
 }
 
 processResources {

@@ -13,3 +13,5 @@ bin/
 *.launch
 .DS_Store
 *.log
+*.log
+libs/
