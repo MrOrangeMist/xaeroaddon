@@ -1,46 +1,29 @@
 package com.mrorangemist.xaeroaddon.client;
 
-import com.mrorangemist.xaeroaddon.client.mixin.AccessorAbstractSpreadingStructurePlacement;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
-import net.minecraft.world.level.levelgen.structure.StructureSet;
-import net.minecraft.world.level.levelgen.structure.placement.AbstractSpreadingStructurePlacement;
-import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
-import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.function.Predicate;
+import java.util.Random;
 
 public final class StructurePredictor {
 
 	private static final int MAX_REGIONS_PER_SET = 2_000_000;
 	private static final int MAX_MARKERS_PER_SET = 20_000;
 
-	public static List<StructureMarker> compute(Minecraft mc, long seed, ResourceKey<Level> dim, ChunkbaseEngine.ViewRect rect, Predicate<String> enabled) {
+	public static List<StructureMarker> compute(Minecraft mc, long seed, ResourceKey<Level> dim, ChunkbaseEngine.ViewRect rect,
+			java.util.function.Predicate<String> enabled) {
 		List<StructureMarker> markers = new ArrayList<>();
-		ClientPacketListener connection = mc.getConnection();
-		if (connection == null) {
-			return markers;
-		}
-		Registry<StructureSet> registry = connection.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
-		for (Identifier id : registry.keySet()) {
-			StructureSet set = registry.get(id).map(h -> h.value()).orElse(null);
-			if (set == null) {
-				continue;
-			}
-			String path = id.getPath();
+		for (VanillaStructureSets.SetSpec spec : VanillaStructureSets.all()) {
+			String path = spec.id();
 			StructureSetMeta.Meta meta = StructureSetMeta.forSet(path);
 			String dimKey = meta == null ? "current" : meta.dimension();
 			if (!matchesDimension(dimKey, dim)) {
@@ -49,13 +32,11 @@ public final class StructurePredictor {
 			if (!enabled.test(path)) {
 				continue;
 			}
-			StructurePlacement placement = set.placement();
 			try {
-				if (placement instanceof RandomSpreadStructurePlacement spread) {
-					collectRandomSpread(seed, rect, markers, path, meta, set, spread);
-				} else if (placement instanceof ConcentricRingsStructurePlacement rings
-						&& dim.identifier().equals(Level.OVERWORLD.identifier())) {
-					collectConcentricRings(seed, rect, markers, path, meta == null ? fallbackMeta(path) : meta, rings);
+				if (spec.rings()) {
+					collectConcentricRings(seed, rect, markers, path, meta == null ? fallbackMeta(path) : meta, spec);
+				} else {
+					collectRandomSpread(seed, rect, markers, path, meta, spec);
 				}
 			} catch (Throwable t) {
 				XaeroAddonClient.LOGGER.error("Chunkbase: structure set {} failed", path, t);
@@ -77,8 +58,10 @@ public final class StructurePredictor {
 		};
 	}
 
-	private static void collectRandomSpread(long seed, ChunkbaseEngine.ViewRect rect, List<StructureMarker> markers, String setId, StructureSetMeta.Meta meta, StructureSet set, RandomSpreadStructurePlacement placement) {
-		int spacing = Math.max(1, placement.spacing());
+	private static void collectRandomSpread(long seed, ChunkbaseEngine.ViewRect rect, List<StructureMarker> markers,
+			String setId, StructureSetMeta.Meta meta, VanillaStructureSets.SetSpec spec) {
+		RandomSpreadStructurePlacement placement = spec.placement();
+		int spacing = Math.max(1, spec.spacing());
 		int rx0 = Math.floorDiv(rect.minChunkX(), spacing);
 		int rx1 = Math.floorDiv(rect.maxChunkX(), spacing);
 		int rz0 = Math.floorDiv(rect.minChunkZ(), spacing);
@@ -90,16 +73,17 @@ public final class StructurePredictor {
 		for (int rx = rx0; rx <= rx1; rx++) {
 			for (int rz = rz0; rz <= rz1; rz++) {
 				ChunkPos pos = placement.getPotentialStructureChunk(seed, rx * spacing, rz * spacing);
-				if (pos.x() < rect.minChunkX() || pos.x() > rect.maxChunkX() || pos.z() < rect.minChunkZ() || pos.z() > rect.maxChunkZ()) {
+				if (pos.x() < rect.minChunkX() || pos.x() > rect.maxChunkX() || pos.z() < rect.minChunkZ()
+						|| pos.z() > rect.maxChunkZ()) {
 					continue;
 				}
 				if (!placement.applyAdditionalChunkRestrictions(pos.x(), pos.z(), seed)) {
 					continue;
 				}
-				if (isExcluded(placement, seed, pos)) {
+				if (isExcluded(spec, seed, pos)) {
 					continue;
 				}
-				addMarker(markers, seed, setId, meta, set, pos);
+				addMarker(markers, seed, setId, meta, spec, pos);
 				count++;
 				if (count >= MAX_MARKERS_PER_SET) {
 					return;
@@ -108,27 +92,27 @@ public final class StructurePredictor {
 		}
 	}
 
-	private static boolean isExcluded(RandomSpreadStructurePlacement placement, long seed, ChunkPos pos) {
-		Optional<AbstractSpreadingStructurePlacement.ExclusionZone> zone = ((AccessorAbstractSpreadingStructurePlacement) placement).getExclusionZone();
-		if (zone == null || zone.isEmpty()) {
+	private static boolean isExcluded(VanillaStructureSets.SetSpec spec, long seed, ChunkPos pos) {
+		String exclusionSet = spec.exclusionSet();
+		if (exclusionSet == null) {
 			return false;
 		}
-		AbstractSpreadingStructurePlacement.ExclusionZone exclusion = zone.get();
-		StructureSet other = exclusion.otherSet().value();
-		if (!(other.placement() instanceof RandomSpreadStructurePlacement otherSpread)) {
+		VanillaStructureSets.SetSpec other = VanillaStructureSets.byId(exclusionSet);
+		if (other == null || other.rings()) {
 			return false;
 		}
-		int radius = exclusion.chunkCount();
-		int spacing = Math.max(1, otherSpread.spacing());
+		RandomSpreadStructurePlacement otherPlacement = other.placement();
+		int radius = spec.exclusionChunks();
+		int spacing = Math.max(1, other.spacing());
 		int rx0 = Math.floorDiv(pos.x() - radius, spacing);
 		int rx1 = Math.floorDiv(pos.x() + radius, spacing);
 		int rz0 = Math.floorDiv(pos.z() - radius, spacing);
 		int rz1 = Math.floorDiv(pos.z() + radius, spacing);
 		for (int rx = rx0; rx <= rx1; rx++) {
 			for (int rz = rz0; rz <= rz1; rz++) {
-				ChunkPos candidate = otherSpread.getPotentialStructureChunk(seed, rx * spacing, rz * spacing);
+				ChunkPos candidate = otherPlacement.getPotentialStructureChunk(seed, rx * spacing, rz * spacing);
 				if (Math.abs(candidate.x() - pos.x()) <= radius && Math.abs(candidate.z() - pos.z()) <= radius
-						&& otherSpread.applyAdditionalChunkRestrictions(candidate.x(), candidate.z(), seed)) {
+						&& otherPlacement.applyAdditionalChunkRestrictions(candidate.x(), candidate.z(), seed)) {
 					return true;
 				}
 			}
@@ -136,26 +120,24 @@ public final class StructurePredictor {
 		return false;
 	}
 
-	private static void addMarker(List<StructureMarker> markers, long seed, String setId, StructureSetMeta.Meta meta, StructureSet set, ChunkPos pos) {
+	private static void addMarker(List<StructureMarker> markers, long seed, String setId,
+			StructureSetMeta.Meta meta, VanillaStructureSets.SetSpec spec, ChunkPos pos) {
 		StructureSetMeta.Meta resolved = meta == null ? fallbackMeta(setId) : meta;
-		List<StructureSet.StructureSelectionEntry> entries = set.structures();
+		List<VanillaStructureSets.Entry> entries = spec.structures();
 		if (entries.size() > 1) {
 			WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
 			random.setLargeFeatureSeed(seed, pos.x(), pos.z());
 			int total = 0;
-			for (StructureSet.StructureSelectionEntry entry : entries) {
+			for (VanillaStructureSets.Entry entry : entries) {
 				total += entry.weight();
 			}
 			int roll = random.nextInt(total);
-			for (StructureSet.StructureSelectionEntry entry : entries) {
+			for (VanillaStructureSets.Entry entry : entries) {
 				roll -= entry.weight();
 				if (roll < 0) {
-					Identifier structureId = entry.structure().unwrapKey().map(ResourceKey::identifier).orElse(null);
-					if (structureId != null) {
-						StructureSetMeta.Meta structureMeta = StructureSetMeta.forStructure(structureId.getPath());
-						if (structureMeta != null) {
-							resolved = structureMeta;
-						}
+					StructureSetMeta.Meta structureMeta = StructureSetMeta.forStructure(entry.structure());
+					if (structureMeta != null) {
+						resolved = structureMeta;
 					}
 					break;
 				}
@@ -164,18 +146,19 @@ public final class StructurePredictor {
 		markers.add(new StructureMarker(setId, resolved.label(), resolved.symbol(), resolved.color(), pos.x(), pos.z()));
 	}
 
-	private static void collectConcentricRings(long seed, ChunkbaseEngine.ViewRect rect, List<StructureMarker> markers, String setId, StructureSetMeta.Meta meta, ConcentricRingsStructurePlacement placement) {
-		int count = placement.count();
+	private static void collectConcentricRings(long seed, ChunkbaseEngine.ViewRect rect, List<StructureMarker> markers,
+			String setId, StructureSetMeta.Meta meta, VanillaStructureSets.SetSpec spec) {
+		int count = spec.count();
 		if (count <= 0) {
 			return;
 		}
-		int distance = placement.distance();
+		int distance = spec.distance();
 		RandomSource random = RandomSource.create();
 		random.setSeed(seed);
 		double angle = random.nextDouble() * Math.PI * 2.0D;
 		int placedInRing = 0;
 		int ringIndex = 0;
-		int ringSize = placement.spread();
+		int ringSize = spec.spread();
 		for (int i = 0; i < count; i++) {
 			double dist = 4 * distance + distance * ringIndex * 6.0D + (random.nextDouble() - 0.5D) * distance * 2.5D;
 			int x = (int) Math.round(Math.cos(angle) * dist);
