@@ -30,8 +30,16 @@ public final class ChunkbaseClicks {
 		for (ChunkbaseOverlay.Chip chip : chips) {
 			if (event.x() >= chip.x() && event.x() < chip.x() + chip.w()
 					&& event.y() >= chip.y() && event.y() < chip.y() + chip.h()) {
-				state.setEnabled(chip.setId(), !chip.on());
 				Minecraft mc = Minecraft.getInstance();
+				if (chip.setId().equals(ChunkbaseOverlay.ALL_OFF_CHIP) || chip.setId().equals(ChunkbaseOverlay.ALL_ON_CHIP)) {
+					state.setAll(chip.setId().equals(ChunkbaseOverlay.ALL_ON_CHIP));
+					if (mc.player != null) {
+						mc.player.sendOverlayMessage(Component.literal(chip.setId().equals(ChunkbaseOverlay.ALL_ON_CHIP)
+								? "Все структуры показаны" : "Все структуры скрыты"));
+					}
+					return;
+				}
+				state.setEnabled(chip.setId(), !chip.on());
 				if (mc.player != null) {
 					mc.player.sendOverlayMessage(Component.literal(
 							chip.label() + ": " + (chip.on() ? "скрыто" : "показано")));

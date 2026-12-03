@@ -70,6 +70,14 @@ public final class ChunkbaseState {
 		save();
 	}
 
+	public void setAll(boolean enabled) {
+		for (String setId : StructureSetMeta.orderedIds()) {
+			toggles.put(setId, enabled);
+		}
+		engine.invalidate();
+		save();
+	}
+
 	public void load() {
 		Path file = configPath();
 		if (!Files.exists(file)) {

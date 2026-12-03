@@ -11,8 +11,15 @@ public final class StructureSetMeta {
 
 	private static final Map<String, Meta> SETS = new LinkedHashMap<>();
 
-	private static final Map<String, int[]> CENTER_OFFSETS = Map.of(
-			"fortress", new int[]{56, 56});
+	private static final Map<String, int[]> SET_OFFSETS = Map.of(
+			"villages", new int[]{-4, -4},
+			"desert_pyramids", new int[]{2, 2},
+			"jungle_temples", new int[]{-2, -1},
+			"swamp_huts", new int[]{-4, -4},
+			"ocean_monuments", new int[]{-8, -8},
+			"buried_treasures", new int[]{1, 1});
+
+	private static final Map<String, int[]> STRUCTURE_OFFSETS = Map.of();
 
 	private static final Map<String, Meta> STRUCTURES = new LinkedHashMap<>();
 
@@ -23,13 +30,13 @@ public final class StructureSetMeta {
 		SETS.put("jungle_temples", new Meta("Храм джунглей", "J", 0xFF2E8B57, true, "overworld", false));
 		SETS.put("swamp_huts", new Meta("Хижина ведьмы", "W", 0xFF9B59B6, true, "overworld", false));
 		SETS.put("igloos", new Meta("Иглу", "I", 0xFF7FDBFF, true, "overworld", false));
-		SETS.put("ocean_ruins", new Meta("Океанские руины", "R", 0xFF36CFC9, true, "overworld", false));
-		SETS.put("shipwrecks", new Meta("Затонувший корабль", "S", 0xFFB8860B, true, "overworld", false));
+		SETS.put("ocean_ruins", new Meta("Океанские руины", "R", 0xFF36CFC9, false, "overworld", false));
+		SETS.put("shipwrecks", new Meta("Затонувший корабль", "S", 0xFFB8860B, false, "overworld", false));
 		SETS.put("woodland_mansions", new Meta("Особняк", "M", 0xFF8B4513, true, "overworld", false));
 		SETS.put("ocean_monuments", new Meta("Подводная крепость", "O", 0xFF1FA8A8, true, "overworld", false));
 		SETS.put("buried_treasures", new Meta("Зарытый клад", "T", 0xFFFFD700, false, "overworld", true));
 		SETS.put("mineshafts", new Meta("Заброшенная шахта", "m", 0xFF8A8A8A, false, "overworld", true));
-		SETS.put("ruined_portals", new Meta("Разрушенный портал", "N", 0xFFA64AC9, true, "overworld", false));
+		SETS.put("ruined_portals", new Meta("Разрушенный портал", "N", 0xFFA64AC9, false, "overworld", false));
 		SETS.put("trail_ruins", new Meta("Древние руины троп", "t", 0xFFC9A66B, true, "overworld", false));
 		SETS.put("trial_chambers", new Meta("Испытательные залы", "C", 0xFFDDA0DD, true, "overworld", false));
 		SETS.put("ancient_cities", new Meta("Древний город", "A", 0xFF008B8B, true, "overworld", false));
@@ -47,8 +54,12 @@ public final class StructureSetMeta {
 		return SETS.get(path);
 	}
 
-	public static int[] centerOffset(String structurePath) {
-		return CENTER_OFFSETS.get(structurePath);
+	public static int[] setOffset(String setId) {
+		return SET_OFFSETS.get(setId);
+	}
+
+	public static int[] structureOffset(String structurePath) {
+		return STRUCTURE_OFFSETS.get(structurePath);
 	}
 
 	public static List<String> orderedIds() {

@@ -8,16 +8,25 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
-import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 public final class StructurePredictor {
 
 	private static final int MAX_REGIONS_PER_SET = 2_000_000;
 	private static final int MAX_MARKERS_PER_SET = 20_000;
+	private static final int[] MANSION_FALLBACK = {84, 119};
+
+	private static volatile boolean mansionReflectionBroken;
+	private static volatile boolean mansionReflectionReady;
+	private static Constructor<?> mansionGridCtor;
+	private static Field mansionBaseGridField;
+	private static Field gridWidthField;
+	private static Field gridHeightField;
+	private static Field gridCellsField;
 
 	public static List<StructureMarker> compute(Minecraft mc, long seed, ResourceKey<Level> dim, ChunkbaseEngine.ViewRect rect,
 			java.util.function.Predicate<String> enabled) {
@@ -123,7 +132,8 @@ public final class StructurePredictor {
 	private static void addMarker(List<StructureMarker> markers, long seed, String setId,
 			StructureSetMeta.Meta meta, VanillaStructureSets.SetSpec spec, ChunkPos pos) {
 		StructureSetMeta.Meta resolved = meta == null ? fallbackMeta(setId) : meta;
-		String structurePath = null;
+		String icon = setId;
+		int[] offset = null;
 		List<VanillaStructureSets.Entry> entries = spec.structures();
 		if (entries.size() > 1) {
 			WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
@@ -136,19 +146,92 @@ public final class StructurePredictor {
 			for (VanillaStructureSets.Entry entry : entries) {
 				roll -= entry.weight();
 				if (roll < 0) {
-					structurePath = entry.structure();
-					StructureSetMeta.Meta structureMeta = StructureSetMeta.forStructure(structurePath);
+					icon = entry.structure();
+					StructureSetMeta.Meta structureMeta = StructureSetMeta.forStructure(icon);
 					if (structureMeta != null) {
 						resolved = structureMeta;
 					}
+					offset = StructureSetMeta.structureOffset(icon);
 					break;
 				}
 			}
 		}
-		int[] center = structurePath != null ? StructureSetMeta.centerOffset(structurePath) : null;
-		int offX = center != null ? center[0] : 0;
-		int offZ = center != null ? center[1] : 0;
-		markers.add(new StructureMarker(setId, resolved.label(), resolved.symbol(), resolved.color(), pos.x(), pos.z(), offX, offZ));
+		if (offset == null && "woodland_mansions".equals(setId)) {
+			offset = mansionOffset(seed, pos.x(), pos.z());
+		}
+		if (offset == null) {
+			offset = StructureSetMeta.setOffset(setId);
+		}
+		int offX = offset != null ? offset[0] : 0;
+		int offZ = offset != null ? offset[1] : 0;
+		markers.add(new StructureMarker(setId, icon, resolved.label(), resolved.symbol(), resolved.color(),
+				pos.x(), pos.z(), offX, offZ));
+	}
+
+	private static int[] mansionOffset(long seed, int chunkX, int chunkZ) {
+		if (mansionReflectionBroken) {
+			return MANSION_FALLBACK;
+		}
+		try {
+			if (!mansionReflectionReady) {
+				Class<?> piecesClass = Class.forName(
+						"net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionPieces");
+				Class<?> gridClass = Class.forName(
+						"net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionPieces$MansionGrid");
+				Constructor<?> ctor = gridClass.getDeclaredConstructor(RandomSource.class);
+				ctor.setAccessible(true);
+				mansionGridCtor = ctor;
+				mansionBaseGridField = gridClass.getDeclaredField("baseGrid");
+				mansionBaseGridField.setAccessible(true);
+				Class<?> simpleGridClass = Class.forName(
+						"net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionPieces$SimpleGrid");
+				gridWidthField = simpleGridClass.getDeclaredField("width");
+				gridHeightField = simpleGridClass.getDeclaredField("height");
+				gridCellsField = simpleGridClass.getDeclaredField("grid");
+				gridWidthField.setAccessible(true);
+				gridHeightField.setAccessible(true);
+				gridCellsField.setAccessible(true);
+				mansionReflectionReady = true;
+			}
+			WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
+			random.setLargeFeatureSeed(seed, chunkX, chunkZ);
+			int rotation = random.nextInt(4);
+			Object grid = mansionGridCtor.newInstance(random);
+			Object simpleGrid = mansionBaseGridField.get(grid);
+			int width = gridWidthField.getInt(simpleGrid);
+			int height = gridHeightField.getInt(simpleGrid);
+			int[][] cells = (int[][]) gridCellsField.get(simpleGrid);
+			int minX = Integer.MAX_VALUE;
+			int maxX = Integer.MIN_VALUE;
+			int minY = Integer.MAX_VALUE;
+			int maxY = Integer.MIN_VALUE;
+			for (int y = 0; y < height; y++) {
+				for (int x = 0; x < width; x++) {
+					int value = cells[y][x];
+					if (value >= 1 && value <= 4) {
+						minX = Math.min(minX, x);
+						maxX = Math.max(maxX, x);
+						minY = Math.min(minY, y);
+						maxY = Math.max(maxY, y);
+					}
+				}
+			}
+			if (minX > maxX || minY > maxY) {
+				return MANSION_FALLBACK;
+			}
+			int baseX = 44 + 4 * (minX + maxX);
+			int baseZ = 83 + 4 * (minY + maxY);
+			return switch (rotation) {
+				case 1 -> new int[]{-baseZ, baseX};
+				case 2 -> new int[]{-baseX, -baseZ};
+				case 3 -> new int[]{baseZ, -baseX};
+				default -> new int[]{baseX, baseZ};
+			};
+		} catch (Throwable t) {
+			mansionReflectionBroken = true;
+			XaeroAddonClient.LOGGER.warn("Chunkbase: mansion offset fallback", t);
+			return MANSION_FALLBACK;
+		}
 	}
 
 	private static void collectConcentricRings(long seed, ChunkbaseEngine.ViewRect rect, List<StructureMarker> markers,
@@ -169,7 +252,7 @@ public final class StructurePredictor {
 			int x = (int) Math.round(Math.cos(angle) * dist);
 			int z = (int) Math.round(Math.sin(angle) * dist);
 			if (x >= rect.minChunkX() && x <= rect.maxChunkX() && z >= rect.minChunkZ() && z <= rect.maxChunkZ()) {
-				markers.add(new StructureMarker(setId, meta.label(), meta.symbol(), meta.color(), x, z, 0, 0));
+				markers.add(new StructureMarker(setId, setId, meta.label(), meta.symbol(), meta.color(), x, z, 0, 0));
 			}
 			angle += (Math.PI * 2.0D) / ringSize;
 			placedInRing++;
