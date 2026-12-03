@@ -1,0 +1,36 @@
+{
+	"schemaVersion": 1,
+	"id": "xaeroaddon",
+	"version": "${version}",
+	"name": "Xaero Chunkbase Addon",
+	"description": "Chunkbase-like structure prediction overlay for Xaero's World Map: enter a seed, see predicted structures and place waypoints directly in game.",
+	"authors": [
+		"MrOrangeMist"
+	],
+	"contact": {
+		"sources": "https://github.com/MrOrangeMist/xaeroaddon"
+	},
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"main": [
+			"com.mrorangemist.xaeroaddon.XaeroAddon"
+		],
+		"client": [
+			"com.mrorangemist.xaeroaddon.client.XaeroAddonClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "xaeroaddon.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*",
+		"xaeroworldmap": ">=1.47.0"
+	}
+}
