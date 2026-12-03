@@ -123,6 +123,7 @@ public final class StructurePredictor {
 	private static void addMarker(List<StructureMarker> markers, long seed, String setId,
 			StructureSetMeta.Meta meta, VanillaStructureSets.SetSpec spec, ChunkPos pos) {
 		StructureSetMeta.Meta resolved = meta == null ? fallbackMeta(setId) : meta;
+		String structurePath = null;
 		List<VanillaStructureSets.Entry> entries = spec.structures();
 		if (entries.size() > 1) {
 			WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
@@ -135,7 +136,8 @@ public final class StructurePredictor {
 			for (VanillaStructureSets.Entry entry : entries) {
 				roll -= entry.weight();
 				if (roll < 0) {
-					StructureSetMeta.Meta structureMeta = StructureSetMeta.forStructure(entry.structure());
+					structurePath = entry.structure();
+					StructureSetMeta.Meta structureMeta = StructureSetMeta.forStructure(structurePath);
 					if (structureMeta != null) {
 						resolved = structureMeta;
 					}
@@ -143,7 +145,10 @@ public final class StructurePredictor {
 				}
 			}
 		}
-		markers.add(new StructureMarker(setId, resolved.label(), resolved.symbol(), resolved.color(), pos.x(), pos.z()));
+		int[] center = structurePath != null ? StructureSetMeta.centerOffset(structurePath) : null;
+		int offX = center != null ? center[0] : 0;
+		int offZ = center != null ? center[1] : 0;
+		markers.add(new StructureMarker(setId, resolved.label(), resolved.symbol(), resolved.color(), pos.x(), pos.z(), offX, offZ));
 	}
 
 	private static void collectConcentricRings(long seed, ChunkbaseEngine.ViewRect rect, List<StructureMarker> markers,
@@ -164,7 +169,7 @@ public final class StructurePredictor {
 			int x = (int) Math.round(Math.cos(angle) * dist);
 			int z = (int) Math.round(Math.sin(angle) * dist);
 			if (x >= rect.minChunkX() && x <= rect.maxChunkX() && z >= rect.minChunkZ() && z <= rect.maxChunkZ()) {
-				markers.add(new StructureMarker(setId, meta.label(), meta.symbol(), meta.color(), x, z));
+				markers.add(new StructureMarker(setId, meta.label(), meta.symbol(), meta.color(), x, z, 0, 0));
 			}
 			angle += (Math.PI * 2.0D) / ringSize;
 			placedInRing++;

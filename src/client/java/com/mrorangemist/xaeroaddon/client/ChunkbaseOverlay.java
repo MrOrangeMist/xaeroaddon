@@ -14,15 +14,25 @@ public final class ChunkbaseOverlay {
 	public record ScreenMarker(StructureMarker marker, int screenX, int screenY) {
 	}
 
-	public static final int HOVER_RADIUS_SQ = 64;
+	public record Chip(String setId, String symbol, String label, int color, boolean on, int x, int y, int w, int h) {
+	}
+
+	public static final int HOVER_RADIUS_SQ = 400;
 	private static final long ERROR_LOG_INTERVAL_NANOS = 60_000_000_000L;
 
 	private static final List<ScreenMarker> HITS = new ArrayList<>();
+	private static final List<Chip> CHIPS = new ArrayList<>();
 	private static volatile long lastErrorNanos;
 
 	public static List<ScreenMarker> snapshotHits() {
 		synchronized (HITS) {
 			return new ArrayList<>(HITS);
+		}
+	}
+
+	public static List<Chip> snapshotChips() {
+		synchronized (CHIPS) {
+			return new ArrayList<>(CHIPS);
 		}
 	}
 
@@ -32,6 +42,9 @@ public final class ChunkbaseOverlay {
 		if (!state.isActive()) {
 			synchronized (HITS) {
 				HITS.clear();
+			}
+			synchronized (CHIPS) {
+				CHIPS.clear();
 			}
 			return;
 		}
@@ -57,10 +70,11 @@ public final class ChunkbaseOverlay {
 				new ChunkbaseEngine.ViewRect(minChunkX, minChunkZ, maxChunkX, maxChunkZ));
 		ChunkbaseEngine.ComputeResult result = state.getEngine().current();
 		List<ScreenMarker> hits = new ArrayList<>();
+		Font font = mc.font;
 		if (result != null && sameDim(result.dim(), viewedDim)) {
-			Font font = mc.font;
 			ScreenMarker hovered = null;
 			double bestDist = Double.MAX_VALUE;
+			boolean showLabels = pxPerBlock >= 0.5D;
 			for (StructureMarker marker : result.markers()) {
 				if (!state.isEnabled(marker.setId())) {
 					continue;
@@ -70,11 +84,17 @@ public final class ChunkbaseOverlay {
 				if (screenX < -16 || screenY < -16 || screenX > guiWidth + 16 || screenY > guiHeight + 16) {
 					continue;
 				}
-				extractor.fill(screenX - 2, screenY - 2, screenX + 3, screenY + 3, 0x90000000);
-				extractor.fill(screenX - 1, screenY - 1, screenX + 2, screenY + 2, marker.color());
-				if (pxPerBlock >= 0.75D) {
-					String symbol = marker.symbol();
-					extractor.text(font, symbol, screenX - font.width(symbol) / 2, screenY - 12, marker.color());
+				extractor.fill(screenX - 4, screenY - 4, screenX + 5, screenY + 5, 0xA0000000);
+				extractor.fill(screenX - 3, screenY - 3, screenX + 4, screenY + 4, marker.color());
+				extractor.fill(screenX - 1, screenY - 1, screenX + 2, screenY + 2, 0xFFFFFFFF);
+				String symbol = marker.symbol();
+				extractor.text(font, symbol, screenX - font.width(symbol) / 2, screenY - 13, 0xFFFFFFFF);
+				if (showLabels) {
+					String label = marker.label();
+					int labelWidth = font.width(label);
+					extractor.fill(screenX - labelWidth / 2 - 1, screenY + 6, screenX + labelWidth / 2 + 2,
+							screenY + 15, 0x90000000);
+					extractor.text(font, label, screenX - labelWidth / 2, screenY + 7, 0xFFFFFFFF);
 				}
 				double dx = mouseGuiX - screenX;
 				double dy = mouseGuiY - screenY;
@@ -88,18 +108,18 @@ public final class ChunkbaseOverlay {
 			if (hovered != null) {
 				StructureMarker marker = hovered.marker();
 				String text = marker.label() + " [" + marker.blockX() + ", " + marker.blockZ() + "] | ЛКМ: метка";
-				int textWidth = font.width(text);
-				int textX = Math.min(mouseGuiX + 10, guiWidth - textWidth - 4);
-				int textY = Math.max(mouseGuiY - 22, 2);
-				extractor.fill(textX - 2, textY - 2, textX + textWidth + 2, textY + 11, 0xC0101010);
-				extractor.text(font, text, textX, textY, 0xFFFFFFFF);
+				drawTooltip(extractor, font, text, mouseGuiX, mouseGuiY, guiWidth);
 			}
 		}
 		synchronized (HITS) {
 			HITS.clear();
 			HITS.addAll(hits);
 		}
-		Font font = mc.font;
+		List<Chip> chips = drawChips(extractor, font, state, mouseGuiX, mouseGuiY, guiWidth);
+		synchronized (CHIPS) {
+			CHIPS.clear();
+			CHIPS.addAll(chips);
+		}
 		String lastError = state.getEngine().lastError();
 		String status = "Chunkbase: сид " + state.getSeed();
 		int statusColor = 0xFFFFFFFF;
@@ -117,6 +137,56 @@ public final class ChunkbaseOverlay {
 		int statusWidth = font.width(status);
 		extractor.fill(2, 2, statusWidth + 6, 14, 0x90000000);
 		extractor.text(font, status, 4, 4, statusColor);
+	}
+
+	private static List<Chip> drawChips(GuiGraphicsExtractor extractor, Font font, ChunkbaseState state,
+			int mouseGuiX, int mouseGuiY, int guiWidth) {
+		List<Chip> chips = new ArrayList<>();
+		int x = 4;
+		int y = 17;
+		Chip hovered = null;
+		for (String setId : StructureSetMeta.orderedIds()) {
+			StructureSetMeta.Meta meta = StructureSetMeta.forSet(setId);
+			if (meta == null) {
+				continue;
+			}
+			boolean on = state.isEnabled(setId);
+			int w = font.width(meta.symbol()) + 7;
+			if (x + w > guiWidth - 4) {
+				x = 4;
+				y += 13;
+			}
+			if (on) {
+				extractor.fill(x - 1, y - 1, x + w + 1, y + 11, 0xC0000000);
+				extractor.fill(x, y, x + w, y + 10, meta.color());
+			} else {
+				extractor.fill(x - 1, y - 1, x + w + 1, y + 11, 0x60000000);
+				extractor.fill(x, y, x + w, y + 10, 0xFF2A2A2A);
+			}
+			extractor.text(font, meta.symbol(), x + 3, y + 1, on ? 0xFFFFFFFF : 0xFF909090);
+			Chip chip = new Chip(setId, meta.symbol(), meta.label(), meta.color(), on, x - 1, y - 1, w + 2, 12);
+			double dx = mouseGuiX - (chip.x() + chip.w() / 2.0D);
+			double dy = mouseGuiY - (chip.y() + chip.h() / 2.0D);
+			if (dx * dx + dy * dy <= 144.0D) {
+				hovered = chip;
+			}
+			chips.add(chip);
+			x += w + 3;
+		}
+		if (hovered != null) {
+			String text = hovered.label() + " | ЛКМ: " + (hovered.on() ? "скрыть" : "показать");
+			drawTooltip(extractor, font, text, mouseGuiX, mouseGuiY, guiWidth);
+		}
+		return chips;
+	}
+
+	private static void drawTooltip(GuiGraphicsExtractor extractor, Font font, String text, int mouseGuiX,
+			int mouseGuiY, int guiWidth) {
+		int textWidth = font.width(text);
+		int textX = Math.min(mouseGuiX + 12, guiWidth - textWidth - 6);
+		int textY = Math.max(mouseGuiY - 24, 40);
+		extractor.fill(textX - 3, textY - 3, textX + textWidth + 3, textY + 11, 0xE0101010);
+		extractor.text(font, text, textX, textY, 0xFFFFFFFF);
 	}
 
 	private static boolean sameDim(ResourceKey<Level> a, ResourceKey<Level> b) {

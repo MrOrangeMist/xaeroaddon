@@ -1,6 +1,7 @@
 package com.mrorangemist.xaeroaddon.client;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public final class StructureSetMeta {
@@ -9,6 +10,9 @@ public final class StructureSetMeta {
 	}
 
 	private static final Map<String, Meta> SETS = new LinkedHashMap<>();
+
+	private static final Map<String, int[]> CENTER_OFFSETS = Map.of(
+			"fortress", new int[]{56, 56});
 
 	private static final Map<String, Meta> STRUCTURES = new LinkedHashMap<>();
 
@@ -41,6 +45,14 @@ public final class StructureSetMeta {
 
 	public static Meta forSet(String path) {
 		return SETS.get(path);
+	}
+
+	public static int[] centerOffset(String structurePath) {
+		return CENTER_OFFSETS.get(structurePath);
+	}
+
+	public static List<String> orderedIds() {
+		return List.copyOf(SETS.keySet());
 	}
 
 	public static Meta forStructure(String path) {

@@ -1,12 +1,12 @@
 package com.mrorangemist.xaeroaddon.client;
 
-public record StructureMarker(String setId, String label, String symbol, int color, int chunkX, int chunkZ) {
+public record StructureMarker(String setId, String label, String symbol, int color, int chunkX, int chunkZ, int offX, int offZ) {
 
 	public int blockX() {
-		return chunkX * 16 + 8;
+		return chunkX * 16 + 8 + offX;
 	}
 
 	public int blockZ() {
-		return chunkZ * 16 + 8;
+		return chunkZ * 16 + 8 + offZ;
 	}
 }

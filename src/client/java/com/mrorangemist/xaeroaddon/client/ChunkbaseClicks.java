@@ -26,6 +26,19 @@ public final class ChunkbaseClicks {
 		if (!state.isActive()) {
 			return;
 		}
+		List<ChunkbaseOverlay.Chip> chips = ChunkbaseOverlay.snapshotChips();
+		for (ChunkbaseOverlay.Chip chip : chips) {
+			if (event.x() >= chip.x() && event.x() < chip.x() + chip.w()
+					&& event.y() >= chip.y() && event.y() < chip.y() + chip.h()) {
+				state.setEnabled(chip.setId(), !chip.on());
+				Minecraft mc = Minecraft.getInstance();
+				if (mc.player != null) {
+					mc.player.sendOverlayMessage(Component.literal(
+							chip.label() + ": " + (chip.on() ? "скрыто" : "показано")));
+				}
+				return;
+			}
+		}
 		List<ChunkbaseOverlay.ScreenMarker> hits = ChunkbaseOverlay.snapshotHits();
 		if (hits.isEmpty()) {
 			return;
