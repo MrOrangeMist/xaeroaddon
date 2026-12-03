@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xaero.map.MapProcessor;
 import xaero.map.gui.GuiMap;
+import xaero.map.gui.dropdown.rightclick.GuiRightClickMenu;
 
 @Mixin(value = GuiMap.class, remap = false)
 public abstract class MixinGuiMap {
@@ -29,9 +30,19 @@ public abstract class MixinGuiMap {
 	@Shadow
 	private MapProcessor mapProcessor;
 
+	@Shadow
+	private GuiRightClickMenu rightClickMenu;
+
+	@Shadow
+	public boolean waypointMenu;
+
+	@Shadow
+	public boolean playersMenu;
+
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
 	private void xaeroaddon$extractOverlay(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		try {
+			boolean menuOpen = rightClickMenu != null || waypointMenu || playersMenu;
 			ResourceKey<Level> viewedDim;
 			try {
 				viewedDim = mapProcessor.getMapWorld().getCurrentDimension().getDimId();
@@ -42,7 +53,7 @@ public abstract class MixinGuiMap {
 			}
 			if (viewedDim != null) {
 				XaeroBiomeSource.setProcessor(mapProcessor);
-				ChunkbaseOverlay.render(extractor, cameraX, cameraZ, scale, mouseX, mouseY, viewedDim);
+				ChunkbaseOverlay.render(extractor, cameraX, cameraZ, scale, mouseX, mouseY, viewedDim, menuOpen);
 			}
 		} catch (Exception e) {
 			ChunkbaseOverlay.logRenderError(e);

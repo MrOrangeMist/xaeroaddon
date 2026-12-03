@@ -32,9 +32,9 @@ public final class ChunkbaseOverlay {
 	}
 
 	public static void render(GuiGraphicsExtractor extractor, double cameraX, double cameraZ, double scale,
-			int mouseX, int mouseY, ResourceKey<Level> viewedDim) {
+			int mouseX, int mouseY, ResourceKey<Level> viewedDim, boolean xaeroMenuOpen) {
 		ChunkbaseState state = ChunkbaseState.get();
-		if (!state.isActive()) {
+		if (!state.isActive() || xaeroMenuOpen) {
 			synchronized (HITS) {
 				HITS.clear();
 			}
@@ -81,7 +81,7 @@ public final class ChunkbaseOverlay {
 					continue;
 				}
 				if (!BiomeRules.validateRender(state.getSeed(), marker.setId(), marker.icon(),
-						marker.blockX(), marker.blockZ(), viewedDim)) {
+						marker.chunkX(), marker.chunkZ(), viewedDim)) {
 					continue;
 				}
 				int screenX = (int) Math.round(halfWidth + (marker.blockX() - cameraX) * pxPerBlock);
@@ -98,6 +98,10 @@ public final class ChunkbaseOverlay {
 					extractor.fill(screenX - 2, screenY - 2, screenX + 2, screenY + 2, marker.color());
 				} else if (icons) {
 					StructureIcons.render(extractor, marker.icon(), marker.color(), screenX - 5, screenY - 5);
+					if (marker.elytra()) {
+						extractor.fill(screenX + 3, screenY - 7, screenX + 7, screenY - 3, 0xFF000000);
+						extractor.fill(screenX + 4, screenY - 6, screenX + 6, screenY - 4, 0xFFFFD700);
+					}
 					if (labels) {
 						String label = marker.label();
 						int labelWidth = font.width(label);
@@ -123,7 +127,11 @@ public final class ChunkbaseOverlay {
 			}
 			if (hovered != null) {
 				StructureMarker marker = hovered.marker();
-				String text = marker.label() + " [" + marker.blockX() + ", " + marker.blockZ() + "] | ЛКМ: метка";
+				String text = marker.label() + " [" + marker.blockX() + ", " + marker.blockZ() + "]";
+				if ("end_cities".equals(marker.setId())) {
+					text += marker.elytra() ? " | Элитры: есть" : " | Элитры: нет";
+				}
+				text += " | ЛКМ: метка";
 				drawTooltip(extractor, font, text, mouseX, mouseY, guiWidth);
 			}
 		}

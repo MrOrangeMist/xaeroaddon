@@ -1,262 +1,40 @@
 package com.mrorangemist.xaeroaddon.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 
 import java.util.Map;
 
 public final class StructureIcons {
 
-	private static final String[] VILLAGE = {
-			".....R.....",
-			"....RRR....",
-			"...RRRRR...",
-			"..RRRRRRR..",
-			".RRRRRRRRR.",
-			".DGGGGGGGD.",
-			".DGGGGGGGD.",
-			".DGWDDDWGD.",
-			".DGGDOOGGD.",
-			".DDDDDDDDD.",
-			"..........."
-	};
+	private static final Identifier ATLAS =
+			Identifier.fromNamespaceAndPath("xaeroaddon", "textures/gui/structure_icons.png");
+	private static final int CELL = 24;
+	private static final int COLS = 8;
+	private static final int ROWS = 5;
+	private static final float U_STEP = (float) CELL / (COLS * CELL);
+	private static final float V_STEP = (float) CELL / (ROWS * CELL);
 
-	private static final String[] PYRAMID = {
-			".....Y.....",
-			"....YYY....",
-			"...YYSYY...",
-			"...YYYYY...",
-			"..YYSYSYY..",
-			"..YYYYYYY..",
-			".YYSYYYYSY.",
-			".YYYYYYYYY.",
-			".YYYYKYYYY.",
-			".YYYYKKYYY.",
-			"YYYYYYYYYYY"
-	};
-
-	private static final String[] OUTPOST = {
-			".....D.....",
-			"....KKK....",
-			"....KSK....",
-			".D..KSK..D.",
-			".D..KSK..D.",
-			".DDDKSKDDD.",
-			"..DKKKKKD..",
-			"....KSK....",
-			"....KSK....",
-			"....DDD....",
-			"..........."
-	};
-
-	private static final String[] TEMPLE = {
-			"...........",
-			"....GGG....",
-			"....GKG....",
-			"...GGGGG...",
-			"...GKGKG...",
-			"..GGGGGGG..",
-			".GGKGGGKGG.",
-			".GGGGGGGGG.",
-			".GKGGGGGKG.",
-			".GGGGGGGGG.",
-			"..........."
-	};
-
-	private static final String[] HUT = {
-			"...........",
-			"..DDDDDDD..",
-			".DPPPPPPPD.",
-			".DPWPPPWPD.",
-			".DPPPPPPPD.",
-			".DDDDDDDDD.",
-			"...D...D...",
-			"...D...D...",
-			"..DD...DD..",
-			"...........",
-			"..........."
-	};
-
-	private static final String[] IGLOO = {
-			"...........",
-			"....WWW....",
-			"...WWWWW...",
-			"..WWWWWWW..",
-			".WWWWWWWWW.",
-			".WWWDDDWWW.",
-			".WWDWWWDWW.",
-			".WWDWWWDWW.",
-			"..DDWWWWW..",
-			"...DDDDD...",
-			"..........."
-	};
-
-	private static final String[] RUIN_ARCH = {
-			"...........",
-			"....CCC....",
-			"...CCCCC...",
-			"..CC.C.CC..",
-			"..CC...CC..",
-			".CC.....CC.",
-			".CC.....CC.",
-			".CC.....CC.",
-			".CC.....CC.",
-			"...........",
-			"..........."
-	};
-
-	private static final String[] SHIP = {
-			".....W.....",
-			".....K.....",
-			"....KK.....",
-			"....K......",
-			"..D.K...D..",
-			"..DDK..DD..",
-			"..DDKKKDD..",
-			".DOOOOOOOD.",
-			".DOOOOOOOD.",
-			"..DDDDDDD..",
-			"..........."
-	};
-
-	private static final String[] MANSION = {
-			"..RRRRRRR..",
-			".RRRRRRRRR.",
-			".DOOOOOOOD.",
-			".DOWOOOWOD.",
-			".DOOOOOOOD.",
-			".DDDDDDDDD.",
-			".DOOOOOOOD.",
-			".DOWOOOWOD.",
-			".DOOOOOOOD.",
-			".DDDDDDDDD.",
-			"..........."
-	};
-
-	private static final String[] MONUMENT = {
-			".PP.....PP.",
-			".PPP...PPP.",
-			".PPPPPPPPP.",
-			".PPPPPPPPP.",
-			"..PPPPPPP..",
-			"..PPPPPPP..",
-			"..PWWWWWP..",
-			"..PWKWWKWP.",
-			"..PPPPPPP..",
-			"..DDDDDDD..",
-			"..........."
-	};
-
-	private static final String[] CHEST = {
-			"...........",
-			"...........",
-			"..DDDDDDD..",
-			".DOOOOOOOD.",
-			".DOOOOOOOD.",
-			".DDDDDDDDD.",
-			".DOOOYOOOD.",
-			".DOOOYOOOD.",
-			"..DDDDDDD..",
-			"...........",
-			"..........."
-	};
-
-	private static final String[] RAILS = {
-			".D.......D.",
-			".DOOOOOOOD.",
-			".D.......D.",
-			".DOOOOOOOD.",
-			".D.......D.",
-			".DOOOOOOOD.",
-			".D.......D.",
-			".DOOOOOOOD.",
-			".D.......D.",
-			".D.......D.",
-			"..........."
-	};
-
-	private static final String[] PORTAL = {
-			"...........",
-			"..SSSSSSS..",
-			"..SPPPPPS..",
-			"..SPPPPPS..",
-			"..SPPPPPS..",
-			"..SPPPPPS..",
-			"..SPPPPPS..",
-			"..SSSSSSS..",
-			"..SS...SS..",
-			"...........",
-			"..........."
-	};
-
-	private static final String[] TRAIL = {
-			"...........",
-			".....YY....",
-			"....YOOY...",
-			"...YOOOY...",
-			"...YOOOYY..",
-			"...YOOOOY..",
-			"....YOOY...",
-			"....DOOY...",
-			".....DOY...",
-			"......DD...",
-			"..........."
-	};
-
-	private static final String[] CHAMBER = {
-			"...........",
-			"....DDD....",
-			"...DCCCD...",
-			"..DCWCCCD..",
-			"..DCCCCCD..",
-			"...DCCCD...",
-			"....DDD....",
-			".....D.....",
-			".....D.....",
-			".....DD....",
-			"..........."
-	};
-
-	private static final String[] ANCIENT_CITY = {
-			"...........",
-			"...DDDDD...",
-			"..DCCCCCD..",
-			".DCCCCCCCD.",
-			".DCWCCCWCD.",
-			".DCCCCCCCD.",
-			".DCWWWWWCD.",
-			".DCCCCCCCD.",
-			"..DCCCCCD..",
-			"...DDDDD...",
-			"..........."
-	};
-
-	private static final String[] CAMP = {
-			"...........",
-			"...........",
-			"....OOO....",
-			"...OOOOO...",
-			"..OOOOOOO..",
-			".OOOOOOOOO.",
-			"...........",
-			".....Y.....",
-			"....YYY....",
-			".....Y.....",
-			"..........."
-	};
-
-	private static final String[] STRONGHOLD = {
-			"...........",
-			"..SSSSSSS..",
-			".S.......S.",
-			".S..WWW..S.",
-			".S..WWW..S.",
-			".S.......S.",
-			".S.......S.",
-			".SSSSSSSSS.",
-			"..SSSSSSS..",
-			"...........",
-			"..........."
-	};
+	private static final Map<String, Integer> ATLAS_CELLS = Map.ofEntries(
+			Map.entry("villages", 0),
+			Map.entry("ancient_cities", 1),
+			Map.entry("strongholds", 2),
+			Map.entry("woodland_mansions", 3),
+			Map.entry("ocean_monuments", 4),
+			Map.entry("pillager_outposts", 5),
+			Map.entry("mineshafts", 6),
+			Map.entry("ruined_portals", 7),
+			Map.entry("jungle_temples", 8),
+			Map.entry("desert_pyramids", 9),
+			Map.entry("swamp_huts", 10),
+			Map.entry("buried_treasures", 11),
+			Map.entry("shipwrecks", 12),
+			Map.entry("igloos", 13),
+			Map.entry("ocean_ruins", 14),
+			Map.entry("nether_fossils", 15),
+			Map.entry("trail_ruins", 16),
+			Map.entry("trial_chambers", 17),
+			Map.entry("abandoned_camp", 18));
 
 	private static final String[] BASTION = {
 			"...........",
@@ -283,20 +61,6 @@ public final class StructureIcons {
 			"RRRRRRRRRRR",
 			"...........",
 			"...........",
-			"..........."
-	};
-
-	private static final String[] FOSSIL = {
-			"...........",
-			".SS.....SS.",
-			".SSS...SSS.",
-			".SS.....SS.",
-			"..SS...SS..",
-			"...SS.SS...",
-			"....SSS....",
-			"...SS.SS...",
-			"..SS...SS..",
-			".SS.....SS.",
 			"..........."
 	};
 
@@ -328,44 +92,34 @@ public final class StructureIcons {
 			"..........."
 	};
 
-	private static final Map<String, String[]> ICONS = Map.ofEntries(
-			Map.entry("villages", VILLAGE),
-			Map.entry("desert_pyramids", PYRAMID),
-			Map.entry("pillager_outposts", OUTPOST),
-			Map.entry("jungle_temples", TEMPLE),
-			Map.entry("swamp_huts", HUT),
-			Map.entry("igloos", IGLOO),
-			Map.entry("ocean_ruins", RUIN_ARCH),
-			Map.entry("shipwrecks", SHIP),
-			Map.entry("woodland_mansions", MANSION),
-			Map.entry("ocean_monuments", MONUMENT),
-			Map.entry("buried_treasures", CHEST),
-			Map.entry("mineshafts", RAILS),
-			Map.entry("ruined_portals", PORTAL),
-			Map.entry("trail_ruins", TRAIL),
-			Map.entry("trial_chambers", CHAMBER),
-			Map.entry("ancient_cities", ANCIENT_CITY),
-			Map.entry("abandoned_camp", CAMP),
-			Map.entry("strongholds", STRONGHOLD),
-			Map.entry("bastion_remnant", BASTION),
-			Map.entry("fortress", FORTRESS),
-			Map.entry("nether_fossils", FOSSIL),
-			Map.entry("end_cities", END_CITY));
-
 	public static void render(GuiGraphicsExtractor extractor, String icon, int color, int x, int y) {
-		String[] rows = ICONS.getOrDefault(icon, DEFAULT);
-		for (int row = 0; row < rows.length; row++) {
-			String line = rows[row];
-			for (int col = 0; col < line.length(); ) {
-				char c = line.charAt(col);
+		Integer cell = ATLAS_CELLS.get(icon);
+		if (cell != null) {
+			int col = cell % COLS;
+			int row = cell / COLS;
+			float u0 = col * U_STEP;
+			float v0 = row * V_STEP;
+			extractor.blit(ATLAS, x, y, 11, 11, u0, v0, u0 + U_STEP, v0 + V_STEP);
+			return;
+		}
+		String[] rows = switch (icon == null ? "" : icon) {
+			case "bastion_remnant" -> BASTION;
+			case "fortress" -> FORTRESS;
+			case "end_cities" -> END_CITY;
+			default -> DEFAULT;
+		};
+		for (int r = 0; r < rows.length; r++) {
+			String line = rows[r];
+			for (int c = 0; c < line.length(); ) {
+				char ch = line.charAt(c);
 				int run = 1;
-				while (col + run < line.length() && line.charAt(col + run) == c) {
+				while (c + run < line.length() && line.charAt(c + run) == ch) {
 					run++;
 				}
-				if (c != '.') {
-					extractor.fill(x + col, y + row, x + col + run, y + row + 1, colorFor(c));
+				if (ch != '.') {
+					extractor.fill(x + c, y + r, x + c + run, y + r + 1, colorFor(ch));
 				}
-				col += run;
+				c += run;
 			}
 		}
 	}

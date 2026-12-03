@@ -169,11 +169,22 @@ public final class StructurePredictor {
 		}
 		int offX = offset != null ? offset[0] : 0;
 		int offZ = offset != null ? offset[1] : 0;
-		if (!BiomeRules.validate(setId, icon, pos.x() * 16 + 8, pos.z() * 16 + 8, dim)) {
+		boolean elytra = false;
+		if ("end_cities".equals(setId)) {
+			EndCitySimulator.Result sim = EndCitySimulator.check(seed, pos.x(), pos.z());
+			if (sim != null) {
+				if (!sim.city()) {
+					return;
+				}
+				elytra = sim.elytra();
+			} else if (!BiomeRules.validate(seed, setId, icon, pos.x(), pos.z(), dim)) {
+				return;
+			}
+		} else if (!BiomeRules.validate(seed, setId, icon, pos.x(), pos.z(), dim)) {
 			return;
 		}
 		markers.add(new StructureMarker(setId, icon, resolved.label(), resolved.symbol(), resolved.color(),
-				pos.x(), pos.z(), offX, offZ));
+				pos.x(), pos.z(), offX, offZ, elytra));
 	}
 
 	private static int[] mansionOffset(long seed, int chunkX, int chunkZ) {
@@ -271,7 +282,7 @@ public final class StructurePredictor {
 			if (placed.x() >= rect.minChunkX() && placed.x() <= rect.maxChunkX()
 					&& placed.z() >= rect.minChunkZ() && placed.z() <= rect.maxChunkZ()) {
 				markers.add(new StructureMarker(setId, setId, meta.label(), meta.symbol(), meta.color(),
-						placed.x(), placed.z(), 0, 0));
+						placed.x(), placed.z(), 0, 0, false));
 			}
 			angle += (Math.PI * 2.0D) / ringSize;
 			placedInRing++;

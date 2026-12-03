@@ -40,8 +40,8 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 public final class BiomePredictor {
 
-	private record DimContext(RandomState state, BiomeSource source, BiomeResolver resolver,
-			HolderSet<Biome> strongholdBiomes) {
+	record DimContext(RandomState state, BiomeSource source, BiomeResolver resolver, Climate.Sampler sampler,
+			NoiseBasedChunkGenerator generator, HolderSet<Biome> strongholdBiomes) {
 	}
 
 	private static final Object LOCK = new Object();
@@ -97,6 +97,14 @@ public final class BiomePredictor {
 
 	private static volatile RegistryAccess.Frozen vanillaRegistries;
 
+	public static RegistryAccess.Frozen registries() {
+		return offlineRegistries();
+	}
+
+	public static DimContext endDimContext() {
+		return prepared && !broken ? endContext : null;
+	}
+
 	private static RegistryAccess.Frozen offlineRegistries() {
 		RegistryAccess.Frozen cached = vanillaRegistries;
 		if (cached != null) {
@@ -150,7 +158,7 @@ public final class BiomePredictor {
 		Climate.Sampler sampler = state.createClimateSampler(SamplerContext.EMPTY_UNCACHED);
 		BiomeSource source = generator.getBiomeSource();
 		BiomeResolver resolver = source.createResolver(sampler);
-		return new DimContext(state, source, resolver, strongholdBiomes);
+		return new DimContext(state, source, resolver, sampler, generator, strongholdBiomes);
 	}
 
 	public static boolean available() {

@@ -96,7 +96,7 @@ public final class ChunkbaseEngine {
 		});
 	}
 
-	private static final int UNDERLAY_MAX_CELLS = 128;
+	private static final int UNDERLAY_MAX_CELLS = 48;
 
 	private UnderlayGrid computeUnderlay(ResourceKey<Level> dim, ViewRect rect) {
 		int minCellX = rect.minChunkX() << 4;

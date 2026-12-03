@@ -23,7 +23,7 @@ public final class ChunkbaseState {
 
 	private long seed;
 	private boolean active;
-	private boolean underlay = true;
+	private boolean underlay = false;
 	private final Map<String, Boolean> toggles = new HashMap<>();
 	private final ChunkbaseEngine engine = new ChunkbaseEngine();
 
@@ -100,7 +100,7 @@ public final class ChunkbaseState {
 			}
 			seed = config.seed();
 			active = config.active();
-			underlay = config.underlay() == null || config.underlay();
+			underlay = config.underlay() != null && config.underlay();
 			toggles.clear();
 			if (config.toggles() != null) {
 				toggles.putAll(config.toggles());
