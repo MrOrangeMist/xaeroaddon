@@ -50,11 +50,11 @@ public final class ChunkbaseClicks {
 		String name = marker.label();
 		if (WaypointBridge.addWaypoint(marker.blockX(), y, marker.blockZ(), name, marker.symbol(), marker.color())) {
 			if (mc.player != null) {
-				mc.player.sendSystemMessage(Component.literal(
+				mc.player.sendOverlayMessage(Component.literal(
 						"Метка добавлена: " + name + " " + marker.blockX() + " " + y + " " + marker.blockZ()));
 			}
 		} else if (mc.player != null) {
-			mc.player.sendSystemMessage(Component.literal("Такая метка уже есть или миникарта Xaero недоступна."));
+			mc.player.sendOverlayMessage(Component.literal("Такая метка уже есть или миникарта Xaero недоступна."));
 		}
 	}
 
