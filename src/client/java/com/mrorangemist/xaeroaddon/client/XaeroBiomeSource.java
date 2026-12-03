@@ -18,6 +18,19 @@ public final class XaeroBiomeSource {
 		return !broken && processor != null;
 	}
 
+	public static boolean isExplored(int blockX, int blockZ) {
+		MapProcessor current = processor;
+		if (broken || current == null) {
+			return false;
+		}
+		try {
+			MapTile tile = current.getMapTile(0, blockX >> 4, blockZ >> 4);
+			return tile != null && tile.isLoaded();
+		} catch (Throwable t) {
+			return false;
+		}
+	}
+
 	public static String biomeAt(int blockX, int blockZ) {
 		MapProcessor current = processor;
 		if (broken || current == null) {

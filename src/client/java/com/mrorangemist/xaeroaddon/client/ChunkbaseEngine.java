@@ -18,7 +18,11 @@ public final class ChunkbaseEngine {
 		}
 	}
 
-	public record ComputeResult(long seed, ResourceKey<Level> dim, ViewRect rect, List<StructureMarker> markers) {
+	public record UnderlayGrid(int cellSize, int minCellX, int minCellZ, int cellsX, int cellsZ, int[] colors) {
+	}
+
+	public record ComputeResult(long seed, ResourceKey<Level> dim, ViewRect rect, List<StructureMarker> markers,
+			UnderlayGrid underlay) {
 	}
 
 	private static final int MARGIN_CHUNKS = 96;
@@ -78,14 +82,43 @@ public final class ChunkbaseEngine {
 						dim.identifier(), rect.minChunkX(), rect.maxChunkX(), rect.minChunkZ(), rect.maxChunkZ(), t);
 				return;
 			}
+			UnderlayGrid underlay = null;
+			if (ChunkbaseState.get().isUnderlay() && BiomePredictor.available()) {
+				try {
+					underlay = computeUnderlay(dim, rect);
+				} catch (Throwable t) {
+					XaeroAddonClient.LOGGER.warn("Chunkbase: underlay computation failed", t);
+				}
+			}
 			lastError = null;
 			if (genAtSubmit == generation) {
-				result = new ComputeResult(seed, dim, rect, markers);
+				result = new ComputeResult(seed, dim, rect, markers, underlay);
 				XaeroAddonClient.LOGGER.info("Chunkbase: computed {} markers for {} rect {}..{} x {}..{}",
 						markers.size(), dim.identifier(), rect.minChunkX(), rect.maxChunkX(),
 						rect.minChunkZ(), rect.maxChunkZ());
 			}
 		});
+	}
+
+	private static final int UNDERLAY_MAX_CELLS = 128;
+
+	private UnderlayGrid computeUnderlay(ResourceKey<Level> dim, ViewRect rect) {
+		int minCellX = rect.minChunkX() << 4;
+		int minCellZ = rect.minChunkZ() << 4;
+		int widthBlocks = (rect.maxChunkX() + 1 - rect.minChunkX()) << 4;
+		int heightBlocks = (rect.maxChunkZ() + 1 - rect.minChunkZ()) << 4;
+		int blocksPerCell = Math.max(widthBlocks, heightBlocks) / UNDERLAY_MAX_CELLS;
+		int cellSize = Math.max(8, ((blocksPerCell + 7) / 8) * 8);
+		int cellsX = Math.min(UNDERLAY_MAX_CELLS, widthBlocks / cellSize + 1);
+		int cellsZ = Math.min(UNDERLAY_MAX_CELLS, heightBlocks / cellSize + 1);
+		int[] colors = new int[cellsX * cellsZ];
+		for (int cz = 0; cz < cellsZ; cz++) {
+			for (int cx = 0; cx < cellsX; cx++) {
+				colors[cz * cellsX + cx] = BiomePredictor.biomeColor(dim,
+						minCellX + cx * cellSize, minCellZ + cz * cellSize, 64);
+			}
+		}
+		return new UnderlayGrid(cellSize, minCellX, minCellZ, cellsX, cellsZ, colors);
 	}
 
 	public ComputeResult current() {

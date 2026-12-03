@@ -14,7 +14,7 @@ import java.util.Map;
 
 public final class ChunkbaseState {
 
-	private record Config(long seed, boolean active, Map<String, Boolean> toggles) {
+	private record Config(long seed, boolean active, Map<String, Boolean> toggles, Boolean underlay) {
 	}
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -23,6 +23,7 @@ public final class ChunkbaseState {
 
 	private long seed;
 	private boolean active;
+	private boolean underlay = true;
 	private final Map<String, Boolean> toggles = new HashMap<>();
 	private final ChunkbaseEngine engine = new ChunkbaseEngine();
 
@@ -52,6 +53,15 @@ public final class ChunkbaseState {
 	public void clear() {
 		active = false;
 		engine.invalidate();
+		save();
+	}
+
+	public boolean isUnderlay() {
+		return underlay;
+	}
+
+	public void setUnderlay(boolean value) {
+		underlay = value;
 		save();
 	}
 
@@ -90,6 +100,7 @@ public final class ChunkbaseState {
 			}
 			seed = config.seed();
 			active = config.active();
+			underlay = config.underlay() == null || config.underlay();
 			toggles.clear();
 			if (config.toggles() != null) {
 				toggles.putAll(config.toggles());
@@ -104,7 +115,7 @@ public final class ChunkbaseState {
 		try {
 			Files.createDirectories(file.getParent());
 			try (Writer writer = Files.newBufferedWriter(file)) {
-				GSON.toJson(new Config(seed, active, new HashMap<>(toggles)), writer);
+				GSON.toJson(new Config(seed, active, new HashMap<>(toggles), underlay), writer);
 			}
 		} catch (IOException e) {
 			XaeroAddonClient.LOGGER.warn("Failed to write xaeroaddon config", e);

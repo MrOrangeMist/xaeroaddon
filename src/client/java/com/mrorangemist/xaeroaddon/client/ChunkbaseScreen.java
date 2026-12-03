@@ -55,7 +55,7 @@ public class ChunkbaseScreen extends Screen {
 			int row = i % perColumn;
 			int x = this.width / 2 - BUTTON_WIDTH - 4 + column * (BUTTON_WIDTH + 8);
 			int y = 98 + row * BUTTON_HEIGHT;
-			if (y + BUTTON_HEIGHT > this.height - 30) {
+			if (y + BUTTON_HEIGHT > this.height - 52) {
 				break;
 			}
 			boolean enabled = state.isEnabled(setId);
@@ -66,8 +66,18 @@ public class ChunkbaseScreen extends Screen {
 				b.setMessage(Component.literal((newValue ? "✔ " : "✖ ") + meta.label()));
 			}).bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT - 2).build());
 		}
+		addRenderableWidget(Button.builder(underlayLabel(), b -> {
+			ChunkbaseState.get().setUnderlay(!ChunkbaseState.get().isUnderlay());
+			b.setMessage(underlayLabel());
+		}).bounds(this.width / 2 - 100, this.height - 48, 200, 18).build());
 		addRenderableWidget(Button.builder(Component.literal("Готово"), b -> onClose())
 				.bounds(this.width / 2 - 100, this.height - 26, 200, 20).build());
+	}
+
+	private static Component underlayLabel() {
+		return Component.literal(ChunkbaseState.get().isUnderlay()
+				? "Подложка биомов: вкл (только неисследованное)"
+				: "Подложка биомов: выкл");
 	}
 
 	private void applySeed() {

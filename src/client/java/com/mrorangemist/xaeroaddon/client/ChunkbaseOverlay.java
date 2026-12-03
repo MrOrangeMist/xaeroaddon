@@ -73,6 +73,10 @@ public final class ChunkbaseOverlay {
 		Font font = mc.font;
 		ScreenMarker hovered = null;
 		if (result != null && sameDim(result.dim(), viewedDim)) {
+			if (state.isUnderlay()) {
+				drawUnderlay(extractor, result.underlay(), halfWidth, halfHeight, cameraX, cameraZ, pxPerBlock,
+						guiWidth, guiHeight);
+			}
 			boolean dots = pxPerBlock < DOT_ZOOM;
 			boolean icons = pxPerBlock >= ICON_ZOOM;
 			boolean labels = pxPerBlock >= LABEL_ZOOM;
@@ -144,6 +148,7 @@ public final class ChunkbaseOverlay {
 			if (hidden > 0 && BiomeRules.lastComputeHadData()) {
 				status += " | скрыто по биомам: " + hidden;
 			}
+			status += BiomePredictor.available() ? " | биомы по сиду" : " | биомы: кэш карты";
 		}
 		int statusWidth = font.width(status);
 		extractor.fill(2, 2, statusWidth + 6, 14, 0x90000000);
@@ -156,6 +161,41 @@ public final class ChunkbaseOverlay {
 		filterButton = new UiButton(FILTER_BUTTON, buttonX, 2, buttonW, 12);
 		if (overButton) {
 			drawTooltip(extractor, font, "Показывать структуры и сид (K)", mouseX, mouseY, guiWidth);
+		}
+	}
+
+	private static void drawUnderlay(GuiGraphicsExtractor extractor, ChunkbaseEngine.UnderlayGrid grid,
+			double halfWidth, double halfHeight, double cameraX, double cameraZ, double pxPerBlock,
+			int guiWidth, int guiHeight) {
+		if (grid == null) {
+			return;
+		}
+		int cellPx = (int) Math.max(1.0D, Math.round(grid.cellSize() * pxPerBlock));
+		if (cellPx <= 1) {
+			return;
+		}
+		int half = grid.cellSize() / 2;
+		for (int cz = 0; cz < grid.cellsZ(); cz++) {
+			int blockZ = grid.minCellZ() + cz * grid.cellSize();
+			int screenY = (int) Math.round(halfHeight + (blockZ - cameraZ) * pxPerBlock);
+			if (screenY + cellPx < 0 || screenY > guiHeight) {
+				continue;
+			}
+			for (int cx = 0; cx < grid.cellsX(); cx++) {
+				int blockX = grid.minCellX() + cx * grid.cellSize();
+				int screenX = (int) Math.round(halfWidth + (blockX - cameraX) * pxPerBlock);
+				if (screenX + cellPx < 0 || screenX > guiWidth) {
+					continue;
+				}
+				int color = grid.colors()[cz * grid.cellsX() + cx];
+				if (color == 0) {
+					continue;
+				}
+				if (XaeroBiomeSource.isExplored(blockX + half, blockZ + half)) {
+					continue;
+				}
+				extractor.fill(screenX, screenY, screenX + cellPx, screenY + cellPx, (color & 0x00FFFFFF) | 0x59000000);
+			}
 		}
 	}
 

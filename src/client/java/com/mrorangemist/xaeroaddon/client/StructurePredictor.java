@@ -32,7 +32,8 @@ public final class StructurePredictor {
 			java.util.function.Predicate<String> enabled) {
 		List<StructureMarker> markers = new ArrayList<>();
 		BiomeRules.resetCounters();
-		BiomeRules.setLastComputeHadData(XaeroBiomeSource.available());
+		BiomePredictor.prepare(mc, seed);
+		BiomeRules.setLastComputeHadData(BiomePredictor.available() || XaeroBiomeSource.available());
 		for (VanillaStructureSets.SetSpec spec : VanillaStructureSets.all()) {
 			String path = spec.id();
 			StructureSetMeta.Meta meta = StructureSetMeta.forSet(path);
@@ -45,9 +46,9 @@ public final class StructurePredictor {
 			}
 			try {
 				if (spec.rings()) {
-					collectConcentricRings(seed, rect, markers, path, meta == null ? fallbackMeta(path) : meta, spec);
+					collectConcentricRings(seed, dim, rect, markers, path, meta == null ? fallbackMeta(path) : meta, spec);
 				} else {
-					collectRandomSpread(seed, rect, markers, path, meta, spec);
+					collectRandomSpread(seed, dim, rect, markers, path, meta, spec);
 				}
 			} catch (Throwable t) {
 				XaeroAddonClient.LOGGER.error("Chunkbase: structure set {} failed", path, t);
@@ -69,8 +70,8 @@ public final class StructurePredictor {
 		};
 	}
 
-	private static void collectRandomSpread(long seed, ChunkbaseEngine.ViewRect rect, List<StructureMarker> markers,
-			String setId, StructureSetMeta.Meta meta, VanillaStructureSets.SetSpec spec) {
+	private static void collectRandomSpread(long seed, ResourceKey<Level> dim, ChunkbaseEngine.ViewRect rect,
+			List<StructureMarker> markers, String setId, StructureSetMeta.Meta meta, VanillaStructureSets.SetSpec spec) {
 		RandomSpreadStructurePlacement placement = spec.placement();
 		int spacing = Math.max(1, spec.spacing());
 		int rx0 = Math.floorDiv(rect.minChunkX(), spacing);
@@ -94,7 +95,7 @@ public final class StructurePredictor {
 				if (isExcluded(spec, seed, pos)) {
 					continue;
 				}
-				addMarker(markers, seed, setId, meta, spec, pos);
+				addMarker(markers, seed, dim, setId, meta, spec, pos);
 				count++;
 				if (count >= MAX_MARKERS_PER_SET) {
 					return;
@@ -131,7 +132,7 @@ public final class StructurePredictor {
 		return false;
 	}
 
-	private static void addMarker(List<StructureMarker> markers, long seed, String setId,
+	private static void addMarker(List<StructureMarker> markers, long seed, ResourceKey<Level> dim, String setId,
 			StructureSetMeta.Meta meta, VanillaStructureSets.SetSpec spec, ChunkPos pos) {
 		StructureSetMeta.Meta resolved = meta == null ? fallbackMeta(setId) : meta;
 		String icon = setId;
@@ -166,7 +167,7 @@ public final class StructurePredictor {
 		}
 		int offX = offset != null ? offset[0] : 0;
 		int offZ = offset != null ? offset[1] : 0;
-		if (!BiomeRules.validate(setId, icon, pos.x() * 16 + 8, pos.z() * 16 + 8)) {
+		if (!BiomeRules.validate(setId, icon, pos.x() * 16 + 8, pos.z() * 16 + 8, dim)) {
 			return;
 		}
 		markers.add(new StructureMarker(setId, icon, resolved.label(), resolved.symbol(), resolved.color(),
@@ -239,8 +240,8 @@ public final class StructurePredictor {
 		}
 	}
 
-	private static void collectConcentricRings(long seed, ChunkbaseEngine.ViewRect rect, List<StructureMarker> markers,
-			String setId, StructureSetMeta.Meta meta, VanillaStructureSets.SetSpec spec) {
+	private static void collectConcentricRings(long seed, ResourceKey<Level> dim, ChunkbaseEngine.ViewRect rect,
+			List<StructureMarker> markers, String setId, StructureSetMeta.Meta meta, VanillaStructureSets.SetSpec spec) {
 		int count = spec.count();
 		if (count <= 0) {
 			return;
@@ -252,12 +253,23 @@ public final class StructurePredictor {
 		int placedInRing = 0;
 		int ringIndex = 0;
 		int ringSize = spec.spread();
+		boolean strongholds = "strongholds".equals(setId);
 		for (int i = 0; i < count; i++) {
 			double dist = 4 * distance + distance * ringIndex * 6.0D + (random.nextDouble() - 0.5D) * distance * 2.5D;
 			int x = (int) Math.round(Math.cos(angle) * dist);
 			int z = (int) Math.round(Math.sin(angle) * dist);
-			if (x >= rect.minChunkX() && x <= rect.maxChunkX() && z >= rect.minChunkZ() && z <= rect.maxChunkZ()) {
-				markers.add(new StructureMarker(setId, setId, meta.label(), meta.symbol(), meta.color(), x, z, 0, 0));
+			RandomSource fork = random.fork();
+			ChunkPos placed = new ChunkPos(x, z);
+			if (strongholds) {
+				ChunkPos shifted = BiomePredictor.shiftStronghold(dim, x, z, fork);
+				if (shifted != null) {
+					placed = shifted;
+				}
+			}
+			if (placed.x() >= rect.minChunkX() && placed.x() <= rect.maxChunkX()
+					&& placed.z() >= rect.minChunkZ() && placed.z() <= rect.maxChunkZ()) {
+				markers.add(new StructureMarker(setId, setId, meta.label(), meta.symbol(), meta.color(),
+						placed.x(), placed.z(), 0, 0));
 			}
 			angle += (Math.PI * 2.0D) / ringSize;
 			placedInRing++;

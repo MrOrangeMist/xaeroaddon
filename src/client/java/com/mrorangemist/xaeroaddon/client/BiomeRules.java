@@ -3,6 +3,9 @@ package com.mrorangemist.xaeroaddon.client;
 import java.util.Map;
 import java.util.Set;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+
 public final class BiomeRules {
 
 	private record Rule(boolean allowMode, Set<String> biomes) {
@@ -41,6 +44,7 @@ public final class BiomeRules {
 
 	private static int hiddenCount;
 	private static boolean lastComputeHadData;
+	private static boolean lastComputeOffline;
 
 	private static Set<String> union(Set<String> a, Set<String> b) {
 		java.util.HashSet<String> result = new java.util.HashSet<>(a);
@@ -48,7 +52,14 @@ public final class BiomeRules {
 		return Set.copyOf(result);
 	}
 
-	public static boolean validate(String setId, String icon, int blockX, int blockZ) {
+	private static int sampleY(String setId) {
+		if ("ancient_cities".equals(setId)) {
+			return -50;
+		}
+		return 64;
+	}
+
+	public static boolean validate(String setId, String icon, int blockX, int blockZ, ResourceKey<Level> dim) {
 		Rule rule = RULES.get(icon != null ? icon : setId);
 		if (rule == null) {
 			rule = RULES.get(setId);
@@ -56,7 +67,7 @@ public final class BiomeRules {
 		if (rule == null) {
 			return true;
 		}
-		String biome = XaeroBiomeSource.biomeAt(blockX, blockZ);
+		String biome = biomeName(setId, blockX, blockZ, dim);
 		if (biome == null) {
 			return true;
 		}
@@ -65,6 +76,24 @@ public final class BiomeRules {
 			hiddenCount++;
 		}
 		return matches;
+	}
+
+	private static String biomeName(String setId, int blockX, int blockZ, ResourceKey<Level> dim) {
+		if (BiomePredictor.available()) {
+			net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> holder =
+					BiomePredictor.biomeAt(dim, blockX, blockZ, sampleY(setId));
+			if (holder != null) {
+				lastComputeOffline = true;
+				return holder.unwrapKey().map(k -> k.identifier().getPath()).orElse(null);
+			}
+			return null;
+		}
+		lastComputeOffline = false;
+		return XaeroBiomeSource.biomeAt(blockX, blockZ);
+	}
+
+	public static boolean offlineBiomes() {
+		return lastComputeOffline;
 	}
 
 	public static void resetCounters() {
