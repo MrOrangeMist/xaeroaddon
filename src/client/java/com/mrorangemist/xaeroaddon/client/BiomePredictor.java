@@ -4,14 +4,26 @@ import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.RegistryLayer;
+import net.minecraft.server.packs.PackResources;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.ServerPacksSource;
+import net.minecraft.server.packs.resources.CloseableResourceManager;
+import net.minecraft.server.packs.resources.MultiPackResourceManager;
+import net.minecraft.tags.TagLoader;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+
+import java.util.List;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -43,7 +55,7 @@ public final class BiomePredictor {
 	private static volatile DimContext netherContext;
 	private static volatile DimContext endContext;
 
-	public static void prepare(Minecraft mc, long seed) {
+	public static void prepare(long seed) {
 		if (prepared && preparedSeed == seed) {
 			return;
 		}
@@ -55,7 +67,7 @@ public final class BiomePredictor {
 				return;
 			}
 			try {
-				RegistryAccess access = mc.level.registryAccess();
+				RegistryAccess access = offlineRegistries();
 				Holder<WorldPreset> preset = access.lookupOrThrow(Registries.WORLD_PRESET)
 						.get(WorldPresets.NORMAL).orElse(null);
 				if (preset == null) {
@@ -79,6 +91,32 @@ public final class BiomePredictor {
 				prepared = false;
 				lastError = "биомы: " + t.getClass().getSimpleName();
 				XaeroAddonClient.LOGGER.warn("Chunkbase: offline biome prediction unavailable", t);
+			}
+		}
+	}
+
+	private static volatile RegistryAccess.Frozen vanillaRegistries;
+
+	private static RegistryAccess.Frozen offlineRegistries() {
+		RegistryAccess.Frozen cached = vanillaRegistries;
+		if (cached != null) {
+			return cached;
+		}
+		synchronized (LOCK) {
+			cached = vanillaRegistries;
+			if (cached != null) {
+				return cached;
+			}
+			LayeredRegistryAccess<RegistryLayer> layers = RegistryLayer.createRegistryAccess();
+			PackResources pack = ServerPacksSource.createVanillaPackSource().fullResources();
+			try (CloseableResourceManager rm = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(pack))) {
+				RegistryAccess.Frozen loadingAccess = layers.getAccessForLoading(RegistryLayer.WORLD);
+				List<HolderLookup.RegistryLookup<?>> lookups = TagLoader.buildUpdatedLookups(loadingAccess,
+						TagLoader.loadTagsForExistingRegistries(rm, loadingAccess));
+				cached = RegistryDataLoader.load(rm, lookups, RegistryDataLoader.WORLD_REGISTRIES,
+						Runnable::run).join();
+				vanillaRegistries = cached;
+				return cached;
 			}
 		}
 	}

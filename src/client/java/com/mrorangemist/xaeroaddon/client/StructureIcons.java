@@ -7,67 +7,67 @@ import java.util.Map;
 public final class StructureIcons {
 
 	private static final String[] VILLAGE = {
-			".....W.....",
-			"....WWW....",
-			"...WWWWW...",
-			"..WWWWWWW..",
-			".WWWWWWWWW.",
-			".DCCCCCCCD.",
-			".DCCCCCCCD.",
-			".DCWDDCWCD.",
-			".DCWDDCWCD.",
+			".....R.....",
+			"....RRR....",
+			"...RRRRR...",
+			"..RRRRRRR..",
+			".RRRRRRRRR.",
+			".DGGGGGGGD.",
+			".DGGGGGGGD.",
+			".DGWDDDWGD.",
+			".DGGDOOGGD.",
 			".DDDDDDDDD.",
 			"..........."
 	};
 
 	private static final String[] PYRAMID = {
-			".....C.....",
-			"....CCC....",
-			"...CCCCC...",
-			"...CCCCC...",
-			"..CCCCCCC..",
-			"..CCCCCCC..",
-			".CCCCCCCCC.",
-			".CCCCCCCCC.",
-			"CCCCCCCCCCC",
-			".DDDDDDDDD.",
-			"..........."
+			".....Y.....",
+			"....YYY....",
+			"...YYSYY...",
+			"...YYYYY...",
+			"..YYSYSYY..",
+			"..YYYYYYY..",
+			".YYSYYYYSY.",
+			".YYYYYYYYY.",
+			".YYYYKYYYY.",
+			".YYYYKKYYY.",
+			"YYYYYYYYYYY"
 	};
 
 	private static final String[] OUTPOST = {
 			".....D.....",
-			"....CCC....",
-			"....CCC....",
-			".D..CCC..D.",
-			".D..CCC..D.",
-			".DDCCCCCDD.",
-			"..DCCCCCD..",
-			"....CCC....",
-			"....CCC....",
+			"....KKK....",
+			"....KSK....",
+			".D..KSK..D.",
+			".D..KSK..D.",
+			".DDDKSKDDD.",
+			"..DKKKKKD..",
+			"....KSK....",
+			"....KSK....",
 			"....DDD....",
 			"..........."
 	};
 
 	private static final String[] TEMPLE = {
 			"...........",
-			"....CCC....",
-			"....CCC....",
-			"...CCCCC...",
-			"...CCCCC...",
-			"..CCCCCCC..",
-			".CCCCCCCCC.",
-			".DCCCCCCCD.",
-			"..DCCCCCD..",
-			"...DDDDD...",
+			"....GGG....",
+			"....GKG....",
+			"...GGGGG...",
+			"...GKGKG...",
+			"..GGGGGGG..",
+			".GGKGGGKGG.",
+			".GGGGGGGGG.",
+			".GKGGGGGKG.",
+			".GGGGGGGGG.",
 			"..........."
 	};
 
 	private static final String[] HUT = {
 			"...........",
 			"..DDDDDDD..",
-			".DCCCCCCCD.",
-			".DCWCCWCCD.",
-			".DCCCCCCCD.",
+			".DPPPPPPPD.",
+			".DPWPPPWPD.",
+			".DPPPPPPPD.",
 			".DDDDDDDDD.",
 			"...D...D...",
 			"...D...D...",
@@ -78,14 +78,14 @@ public final class StructureIcons {
 
 	private static final String[] IGLOO = {
 			"...........",
-			"....CCC....",
-			"...CCCCC...",
-			"..CCCCCCC..",
-			".CCCCCCCCC.",
-			".CCCWWCCCC.",
-			".DCCWWCCCD.",
-			".DCCWWCCCD.",
-			"..DCCCCCD..",
+			"....WWW....",
+			"...WWWWW...",
+			"..WWWWWWW..",
+			".WWWWWWWWW.",
+			".WWWDDDWWW.",
+			".WWDWWWDWW.",
+			".WWDWWWDWW.",
+			"..DDWWWWW..",
 			"...DDDDD...",
 			"..........."
 	};
@@ -94,54 +94,54 @@ public final class StructureIcons {
 			"...........",
 			"....CCC....",
 			"...CCCCC...",
-			"..CCC.CCC..",
+			"..CC.C.CC..",
 			"..CC...CC..",
 			".CC.....CC.",
 			".CC.....CC.",
 			".CC.....CC.",
-			".C.......C.",
+			".CC.....CC.",
 			"...........",
 			"..........."
 	};
 
 	private static final String[] SHIP = {
-			".....WWW...",
-			".....WWW...",
-			".....WW....",
 			".....W.....",
-			"..D..W..D..",
-			"..DD.W.DD..",
-			"..DDDWDDD..",
-			".DCCCCCCCC.",
-			".DCCCCCCCCD",
-			"..DDDDDDDD.",
+			".....K.....",
+			"....KK.....",
+			"....K......",
+			"..D.K...D..",
+			"..DDK..DD..",
+			"..DDKKKDD..",
+			".DOOOOOOOD.",
+			".DOOOOOOOD.",
+			"..DDDDDDD..",
 			"..........."
 	};
 
 	private static final String[] MANSION = {
-			"...........",
+			"..RRRRRRR..",
+			".RRRRRRRRR.",
+			".DOOOOOOOD.",
+			".DOWOOOWOD.",
+			".DOOOOOOOD.",
 			".DDDDDDDDD.",
-			".DCCCCCCCD.",
-			".DCWCCCWCD.",
-			".DCCCCCCCD.",
-			".DDDDDDDDD.",
-			".DCCCCCCCD.",
-			".DCWCCCWCD.",
-			".DCCCCCCCD.",
+			".DOOOOOOOD.",
+			".DOWOOOWOD.",
+			".DOOOOOOOD.",
 			".DDDDDDDDD.",
 			"..........."
 	};
 
 	private static final String[] MONUMENT = {
-			".CC.....CC.",
-			".CCC...CCC.",
-			".CCCCCCCCC.",
-			".CCCCCCCCC.",
-			"..CCCCCCC..",
-			"..CCCCCCC..",
-			"..CWWWWWC..",
-			"..CWWWWWC..",
-			"..CCCCCCC..",
+			".PP.....PP.",
+			".PPP...PPP.",
+			".PPPPPPPPP.",
+			".PPPPPPPPP.",
+			"..PPPPPPP..",
+			"..PPPPPPP..",
+			"..PWWWWWP..",
+			"..PWKWWKWP.",
+			"..PPPPPPP..",
 			"..DDDDDDD..",
 			"..........."
 	};
@@ -150,11 +150,11 @@ public final class StructureIcons {
 			"...........",
 			"...........",
 			"..DDDDDDD..",
-			".DCCCCCCCD.",
-			".DCCCCCCCD.",
+			".DOOOOOOOD.",
+			".DOOOOOOOD.",
 			".DDDDDDDDD.",
-			".DCCWWCCCD.",
-			".DCCCCCCCD.",
+			".DOOOYOOOD.",
+			".DOOOYOOOD.",
 			"..DDDDDDD..",
 			"...........",
 			"..........."
@@ -162,13 +162,13 @@ public final class StructureIcons {
 
 	private static final String[] RAILS = {
 			".D.......D.",
-			".DCCCCCCCD.",
+			".DOOOOOOOD.",
 			".D.......D.",
-			".DCCCCCCCD.",
+			".DOOOOOOOD.",
 			".D.......D.",
-			".DCCCCCCCD.",
+			".DOOOOOOOD.",
 			".D.......D.",
-			".DCCCCCCCD.",
+			".DOOOOOOOD.",
 			".D.......D.",
 			".D.......D.",
 			"..........."
@@ -176,28 +176,28 @@ public final class StructureIcons {
 
 	private static final String[] PORTAL = {
 			"...........",
-			"..DDDDDDD..",
-			"..DCCCCCD..",
-			"..DCCCCCD..",
-			"..DCCCCCD..",
-			"..DCCCCCD..",
-			"..DDDDDDD..",
-			"..DD...DD..",
-			"...........",
+			"..SSSSSSS..",
+			"..SPPPPPS..",
+			"..SPPPPPS..",
+			"..SPPPPPS..",
+			"..SPPPPPS..",
+			"..SPPPPPS..",
+			"..SSSSSSS..",
+			"..SS...SS..",
 			"...........",
 			"..........."
 	};
 
 	private static final String[] TRAIL = {
 			"...........",
-			".....CC....",
-			"....CWCC...",
-			"...CWCCC...",
-			"...CCCC....",
-			"...CCCCC...",
-			"....CCCC...",
-			"....DCCC...",
-			".....DCC...",
+			".....YY....",
+			"....YOOY...",
+			"...YOOOY...",
+			"...YOOOYY..",
+			"...YOOOOY..",
+			"....YOOY...",
+			"....DOOY...",
+			".....DOY...",
 			"......DD...",
 			"..........."
 	};
@@ -206,7 +206,7 @@ public final class StructureIcons {
 			"...........",
 			"....DDD....",
 			"...DCCCD...",
-			"..DCCWCCD..",
+			"..DCWCCCD..",
 			"..DCCCCCD..",
 			"...DCCCD...",
 			"....DDD....",
@@ -216,71 +216,71 @@ public final class StructureIcons {
 			"..........."
 	};
 
-	private static final String[] CITY = {
-			".....C.....",
-			"....CCC....",
-			"....CCC....",
-			".....C.....",
-			"....CCC....",
-			"....CCC....",
-			"...CCCCC...",
-			"..CCCCCCC..",
-			".CCCCCCCCC.",
-			".DDDDDDDDD.",
+	private static final String[] ANCIENT_CITY = {
+			"...........",
+			"...DDDDD...",
+			"..DCCCCCD..",
+			".DCCCCCCCD.",
+			".DCWCCCWCD.",
+			".DCCCCCCCD.",
+			".DCWWWWWCD.",
+			".DCCCCCCCD.",
+			"..DCCCCCD..",
+			"...DDDDD...",
 			"..........."
 	};
 
 	private static final String[] CAMP = {
 			"...........",
 			"...........",
-			"....CCC....",
-			"...CCCCC...",
-			"..CCCCCCC..",
-			".CCCCCCCCC.",
+			"....OOO....",
+			"...OOOOO...",
+			"..OOOOOOO..",
+			".OOOOOOOOO.",
 			"...........",
-			".....W.....",
-			"....WWW....",
-			".....W.....",
+			".....Y.....",
+			"....YYY....",
+			".....Y.....",
 			"..........."
 	};
 
 	private static final String[] STRONGHOLD = {
 			"...........",
-			"..DDDDDDD..",
-			".DCCCCCCCD.",
-			".DCC...CCD.",
-			".DC.WWW.CD.",
-			".DC.WWW.CD.",
-			".DCC...CCD.",
-			".DCCCCCCCD.",
-			"..DDDDDDD..",
+			"..SSSSSSS..",
+			".S.......S.",
+			".S..WWW..S.",
+			".S..WWW..S.",
+			".S.......S.",
+			".S.......S.",
+			".SSSSSSSSS.",
+			"..SSSSSSS..",
 			"...........",
 			"..........."
 	};
 
 	private static final String[] BASTION = {
 			"...........",
-			"..CC...CC..",
-			"..CCCCCCC..",
-			"..CCCCCCC..",
-			".CCCCCCCCC.",
-			".CWCCCCCWC.",
-			".CCCCCCCCC.",
-			"..CCCCCCC..",
-			".CC.....CC.",
-			".CC.....CC.",
+			"..RR...RR..",
+			"..RRRRRRR..",
+			"..RRRRRRR..",
+			".RRRRRRRRR.",
+			".RWRRRRRWR.",
+			".RRRRRRRRR.",
+			"..RRRRRRR..",
+			".RR.....RR.",
+			".RR.....RR.",
 			"..........."
 	};
 
 	private static final String[] FORTRESS = {
-			"....CCC....",
-			"....CCC....",
-			"....CCC....",
-			".DCCCCCCCD.",
+			"....RRR....",
+			"....RNR....",
+			"....RRR....",
+			".NRRRRRRRN.",
 			"...........",
-			"CCCCCCCCCCC",
-			"C.C.C.C.C.C",
-			"CCCCCCCCCCC",
+			"RRRRRRRRRRR",
+			"R.R.R.R.R.R",
+			"RRRRRRRRRRR",
 			"...........",
 			"...........",
 			"..........."
@@ -288,28 +288,28 @@ public final class StructureIcons {
 
 	private static final String[] FOSSIL = {
 			"...........",
-			".CC.....CC.",
-			".CCC...CCC.",
-			".CC.....CC.",
-			".CC.....CC.",
-			".CC.....CC.",
-			".CC.....CC.",
-			".CCC...CCC.",
-			".CC.....CC.",
-			"...........",
+			".SS.....SS.",
+			".SSS...SSS.",
+			".SS.....SS.",
+			"..SS...SS..",
+			"...SS.SS...",
+			"....SSS....",
+			"...SS.SS...",
+			"..SS...SS..",
+			".SS.....SS.",
 			"..........."
 	};
 
 	private static final String[] END_CITY = {
 			".....W.....",
-			"....CCC....",
-			"....CCC....",
-			".....C.....",
-			"....CCC....",
-			"....CCC....",
-			".....C.....",
-			".....C.....",
-			"....DDD....",
+			"....EEE....",
+			"....EEE....",
+			".....E.....",
+			"....PPP....",
+			"....PPP....",
+			".....P.....",
+			".....P.....",
+			"....PPP....",
 			"...........",
 			"..........."
 	};
@@ -317,13 +317,13 @@ public final class StructureIcons {
 	private static final String[] DEFAULT = {
 			"...........",
 			"...........",
-			"....CCC....",
-			"...CCCCC...",
-			"..CCCCCCC..",
-			".CCCCCCCCC.",
-			"..CCCCCCC..",
-			"...CCCCC...",
-			"....CCC....",
+			"....SSS....",
+			"...SSSSS...",
+			"..SSSSSSS..",
+			".SSSSSSSSS.",
+			"..SSSSSSS..",
+			"...SSSSS...",
+			"....SSS....",
 			"...........",
 			"..........."
 	};
@@ -344,7 +344,7 @@ public final class StructureIcons {
 			Map.entry("ruined_portals", PORTAL),
 			Map.entry("trail_ruins", TRAIL),
 			Map.entry("trial_chambers", CHAMBER),
-			Map.entry("ancient_cities", CITY),
+			Map.entry("ancient_cities", ANCIENT_CITY),
 			Map.entry("abandoned_camp", CAMP),
 			Map.entry("strongholds", STRONGHOLD),
 			Map.entry("bastion_remnant", BASTION),
@@ -354,7 +354,6 @@ public final class StructureIcons {
 
 	public static void render(GuiGraphicsExtractor extractor, String icon, int color, int x, int y) {
 		String[] rows = ICONS.getOrDefault(icon, DEFAULT);
-		extractor.fill(x - 2, y - 2, x + 13, y + 13, 0xC0101010);
 		for (int row = 0; row < rows.length; row++) {
 			String line = rows[row];
 			for (int col = 0; col < line.length(); ) {
@@ -364,19 +363,28 @@ public final class StructureIcons {
 					run++;
 				}
 				if (c != '.') {
-					extractor.fill(x + col, y + row, x + col + run, y + row + 1, colorFor(c, color));
+					extractor.fill(x + col, y + row, x + col + run, y + row + 1, colorFor(c));
 				}
 				col += run;
 			}
 		}
 	}
 
-	private static int colorFor(char c, int color) {
+	private static int colorFor(char c) {
 		return switch (c) {
-			case 'W' -> 0xFFF2F2F2;
-			case 'D' -> 0xFF1A1A1A;
-			case 'G' -> 0xFF9A9A9A;
-			default -> color;
+			case 'D' -> 0xFF23140C;
+			case 'W' -> 0xFFF4F4F4;
+			case 'K' -> 0xFF191919;
+			case 'R' -> 0xFFB9442C;
+			case 'G' -> 0xFF5B8731;
+			case 'O' -> 0xFF96613A;
+			case 'Y' -> 0xFFE8C252;
+			case 'S' -> 0xFF8C8C8C;
+			case 'P' -> 0xFF7E4FA4;
+			case 'C' -> 0xFF5D6C5B;
+			case 'N' -> 0xFF4A2A26;
+			case 'E' -> 0xFFDEE68A;
+			default -> 0xFFCCCCCC;
 		};
 	}
 

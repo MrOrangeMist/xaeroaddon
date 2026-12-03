@@ -1,6 +1,5 @@
 package com.mrorangemist.xaeroaddon.client;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -18,6 +17,7 @@ public final class StructurePredictor {
 
 	private static final int MAX_REGIONS_PER_SET = 2_000_000;
 	private static final int MAX_MARKERS_PER_SET = 20_000;
+	private static final int MAX_MARKERS_PER_HEAVY_SET = 1_500;
 	private static final int[] MANSION_FALLBACK = {84, 119};
 
 	private static volatile boolean mansionReflectionBroken;
@@ -28,11 +28,11 @@ public final class StructurePredictor {
 	private static Field gridHeightField;
 	private static Field gridCellsField;
 
-	public static List<StructureMarker> compute(Minecraft mc, long seed, ResourceKey<Level> dim, ChunkbaseEngine.ViewRect rect,
+	public static List<StructureMarker> compute(long seed, ResourceKey<Level> dim, ChunkbaseEngine.ViewRect rect,
 			java.util.function.Predicate<String> enabled) {
 		List<StructureMarker> markers = new ArrayList<>();
 		BiomeRules.resetCounters();
-		BiomePredictor.prepare(mc, seed);
+		BiomePredictor.prepare(seed);
 		BiomeRules.setLastComputeHadData(BiomePredictor.available() || XaeroBiomeSource.available());
 		for (VanillaStructureSets.SetSpec spec : VanillaStructureSets.all()) {
 			String path = spec.id();
@@ -48,7 +48,8 @@ public final class StructurePredictor {
 				if (spec.rings()) {
 					collectConcentricRings(seed, dim, rect, markers, path, meta == null ? fallbackMeta(path) : meta, spec);
 				} else {
-					collectRandomSpread(seed, dim, rect, markers, path, meta, spec);
+					int cap = meta != null && meta.heavy() ? MAX_MARKERS_PER_HEAVY_SET : MAX_MARKERS_PER_SET;
+					collectRandomSpread(seed, dim, rect, markers, path, meta, spec, cap);
 				}
 			} catch (Throwable t) {
 				XaeroAddonClient.LOGGER.error("Chunkbase: structure set {} failed", path, t);
@@ -71,7 +72,8 @@ public final class StructurePredictor {
 	}
 
 	private static void collectRandomSpread(long seed, ResourceKey<Level> dim, ChunkbaseEngine.ViewRect rect,
-			List<StructureMarker> markers, String setId, StructureSetMeta.Meta meta, VanillaStructureSets.SetSpec spec) {
+			List<StructureMarker> markers, String setId, StructureSetMeta.Meta meta, VanillaStructureSets.SetSpec spec,
+			int maxMarkers) {
 		RandomSpreadStructurePlacement placement = spec.placement();
 		int spacing = Math.max(1, spec.spacing());
 		int rx0 = Math.floorDiv(rect.minChunkX(), spacing);
@@ -97,7 +99,7 @@ public final class StructurePredictor {
 				}
 				addMarker(markers, seed, dim, setId, meta, spec, pos);
 				count++;
-				if (count >= MAX_MARKERS_PER_SET) {
+				if (count >= maxMarkers) {
 					return;
 				}
 			}

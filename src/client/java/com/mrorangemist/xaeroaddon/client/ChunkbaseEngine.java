@@ -68,13 +68,9 @@ public final class ChunkbaseEngine {
 			if (genAtSubmit != generation) {
 				return;
 			}
-			Minecraft mc = Minecraft.getInstance();
-			if (mc.getConnection() == null) {
-				return;
-			}
 			List<StructureMarker> markers;
 			try {
-				markers = StructurePredictor.compute(mc, seed, dim, rect,
+				markers = StructurePredictor.compute(seed, dim, rect,
 						setId -> ChunkbaseState.get().isEnabled(setId));
 			} catch (Throwable t) {
 				lastError = t.toString();
@@ -148,7 +144,7 @@ public final class ChunkbaseEngine {
 			String message;
 			try {
 				long t0 = System.nanoTime();
-				List<StructureMarker> markers = StructurePredictor.compute(mc, seed, dim, rect,
+				List<StructureMarker> markers = StructurePredictor.compute(seed, dim, rect,
 						setId -> ChunkbaseState.get().isEnabled(setId));
 				long ms = (System.nanoTime() - t0) / 1_000_000L;
 				message = "Тест расчёта: " + markers.size() + " структур за " + ms

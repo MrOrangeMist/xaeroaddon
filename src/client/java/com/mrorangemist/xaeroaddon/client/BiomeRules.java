@@ -42,6 +42,13 @@ public final class BiomeRules {
 			Map.entry("nether_fossils", new Rule(true, Set.of("soul_sand_valley"))),
 			Map.entry("bastion_remnant", new Rule(false, Set.of("basalt_deltas"))));
 
+	private record CacheKey(int blockX, int blockZ, boolean tileLoaded, String setId) {
+	}
+
+	private static final java.util.concurrent.ConcurrentHashMap<CacheKey, Boolean> RENDER_VALIDATION =
+			new java.util.concurrent.ConcurrentHashMap<>();
+	private static volatile long renderValidationSeed = Long.MIN_VALUE;
+
 	private static int hiddenCount;
 	private static boolean lastComputeHadData;
 	private static boolean lastComputeOffline;
@@ -60,10 +67,7 @@ public final class BiomeRules {
 	}
 
 	public static boolean validate(String setId, String icon, int blockX, int blockZ, ResourceKey<Level> dim) {
-		Rule rule = RULES.get(icon != null ? icon : setId);
-		if (rule == null) {
-			rule = RULES.get(setId);
-		}
+		Rule rule = ruleFor(setId, icon);
 		if (rule == null) {
 			return true;
 		}
@@ -76,6 +80,45 @@ public final class BiomeRules {
 			hiddenCount++;
 		}
 		return matches;
+	}
+
+	public static boolean validateRender(long seed, String setId, String icon, int blockX, int blockZ,
+			ResourceKey<Level> dim) {
+		Rule rule = ruleFor(setId, icon);
+		if (rule == null) {
+			return true;
+		}
+		if (renderValidationSeed != seed) {
+			RENDER_VALIDATION.clear();
+			renderValidationSeed = seed;
+		}
+		boolean tileLoaded = XaeroBiomeSource.available() && XaeroBiomeSource.biomeAt(blockX, blockZ) != null;
+		CacheKey cacheKey = new CacheKey(blockX, blockZ, tileLoaded, setId);
+		Boolean cached = RENDER_VALIDATION.get(cacheKey);
+		if (cached != null) {
+			return cached;
+		}
+		String biome;
+		if (tileLoaded) {
+			biome = XaeroBiomeSource.biomeAt(blockX, blockZ);
+		} else if (BiomePredictor.available()) {
+			net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> holder =
+					BiomePredictor.biomeAt(dim, blockX, blockZ, sampleY(setId));
+			biome = holder == null ? null : holder.unwrapKey().map(k -> k.identifier().getPath()).orElse(null);
+		} else {
+			biome = null;
+		}
+		boolean result = biome == null || rule.allowMode() == rule.biomes().contains(biome);
+		RENDER_VALIDATION.put(cacheKey, result);
+		return result;
+	}
+
+	private static Rule ruleFor(String setId, String icon) {
+		Rule rule = RULES.get(icon != null ? icon : setId);
+		if (rule == null) {
+			rule = RULES.get(setId);
+		}
+		return rule;
 	}
 
 	private static String biomeName(String setId, int blockX, int blockZ, ResourceKey<Level> dim) {

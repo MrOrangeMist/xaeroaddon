@@ -15,10 +15,6 @@ public final class ChunkbaseOverlay {
 	public record ScreenMarker(StructureMarker marker, int screenX, int screenY) {
 	}
 
-	public record UiButton(String id, int x, int y, int w, int h) {
-	}
-
-	public static final String FILTER_BUTTON = "filter";
 	public static final int HOVER_RADIUS_SQ = 144;
 	private static final double DOT_ZOOM = 0.15D;
 	private static final double ICON_ZOOM = 0.35D;
@@ -27,17 +23,12 @@ public final class ChunkbaseOverlay {
 	private static final long ERROR_LOG_INTERVAL_NANOS = 60_000_000_000L;
 
 	private static final List<ScreenMarker> HITS = new ArrayList<>();
-	private static volatile UiButton filterButton;
 	private static volatile long lastErrorNanos;
 
 	public static List<ScreenMarker> snapshotHits() {
 		synchronized (HITS) {
 			return new ArrayList<>(HITS);
 		}
-	}
-
-	public static UiButton filterButton() {
-		return filterButton;
 	}
 
 	public static void render(GuiGraphicsExtractor extractor, double cameraX, double cameraZ, double scale,
@@ -47,7 +38,6 @@ public final class ChunkbaseOverlay {
 			synchronized (HITS) {
 				HITS.clear();
 			}
-			filterButton = null;
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
@@ -72,6 +62,7 @@ public final class ChunkbaseOverlay {
 		List<ScreenMarker> hits = new ArrayList<>();
 		Font font = mc.font;
 		ScreenMarker hovered = null;
+		boolean xaeroWidgetHover = ChunkbaseClicks.isOverXaeroWidget(mouseX, mouseY);
 		if (result != null && sameDim(result.dim(), viewedDim)) {
 			if (state.isUnderlay()) {
 				drawUnderlay(extractor, result.underlay(), halfWidth, halfHeight, cameraX, cameraZ, pxPerBlock,
@@ -84,6 +75,13 @@ public final class ChunkbaseOverlay {
 			double bestDist = Double.MAX_VALUE;
 			for (StructureMarker marker : result.markers()) {
 				if (!state.isEnabled(marker.setId())) {
+					continue;
+				}
+				if (dots && !isImportant(marker.setId())) {
+					continue;
+				}
+				if (!BiomeRules.validateRender(state.getSeed(), marker.setId(), marker.icon(),
+						marker.blockX(), marker.blockZ(), viewedDim)) {
 					continue;
 				}
 				int screenX = (int) Math.round(halfWidth + (marker.blockX() - cameraX) * pxPerBlock);
@@ -112,14 +110,16 @@ public final class ChunkbaseOverlay {
 					extractor.fill(screenX - 3, screenY - 3, screenX + 3, screenY + 3, marker.color());
 					extractor.fill(screenX - 1, screenY - 1, screenX + 1, screenY + 1, 0xFFF2F2F2);
 				}
-				double dx = mouseX - screenX;
-				double dy = mouseY - screenY;
-				double distSq = dx * dx + dy * dy;
-				if (distSq <= HOVER_RADIUS_SQ && distSq < bestDist) {
-					bestDist = distSq;
-					hovered = new ScreenMarker(marker, screenX, screenY);
+				if (!xaeroWidgetHover) {
+					double dx = mouseX - screenX;
+					double dy = mouseY - screenY;
+					double distSq = dx * dx + dy * dy;
+					if (distSq <= HOVER_RADIUS_SQ && distSq < bestDist) {
+						bestDist = distSq;
+						hovered = new ScreenMarker(marker, screenX, screenY);
+					}
+					hits.add(new ScreenMarker(marker, screenX, screenY));
 				}
-				hits.add(new ScreenMarker(marker, screenX, screenY));
 			}
 			if (hovered != null) {
 				StructureMarker marker = hovered.marker();
@@ -131,37 +131,11 @@ public final class ChunkbaseOverlay {
 			HITS.clear();
 			HITS.addAll(hits);
 		}
-		String lastError = state.getEngine().lastError();
-		String status = "Chunkbase: сид " + state.getSeed();
-		int statusColor = 0xFFFFFFFF;
-		if (lastError != null) {
-			status += " | ОШИБКА: " + lastError;
-			if (status.length() > 120) {
-				status = status.substring(0, 120) + "…";
-			}
-			statusColor = 0xFFFF5555;
-		} else if (result == null) {
-			status += " | расчёт...";
-		} else {
-			status += " | точек: " + result.markers().size() + " (на карте: " + hits.size() + ")";
-			int hidden = BiomeRules.hiddenCount();
-			if (hidden > 0 && BiomeRules.lastComputeHadData()) {
-				status += " | скрыто по биомам: " + hidden;
-			}
-			status += BiomePredictor.available() ? " | биомы по сиду" : " | биомы: кэш карты";
-		}
-		int statusWidth = font.width(status);
-		extractor.fill(2, 2, statusWidth + 6, 14, 0x90000000);
-		extractor.text(font, status, 4, 4, statusColor);
-		int buttonX = statusWidth + 10;
-		int buttonW = font.width("Фильтр") + 8;
-		boolean overButton = isOver(mouseX, mouseY, buttonX, 2, buttonW, 12);
-		extractor.fill(buttonX, 2, buttonX + buttonW, 14, overButton ? 0xE03A3A3A : 0x90000000);
-		extractor.text(font, "Фильтр", buttonX + 4, 4, 0xFFFFFFFF);
-		filterButton = new UiButton(FILTER_BUTTON, buttonX, 2, buttonW, 12);
-		if (overButton) {
-			drawTooltip(extractor, font, "Показывать структуры и сид (K)", mouseX, mouseY, guiWidth);
-		}
+	}
+
+	private static boolean isImportant(String setId) {
+		StructureSetMeta.Meta meta = StructureSetMeta.forSet(setId);
+		return meta != null && meta.important();
 	}
 
 	private static void drawUnderlay(GuiGraphicsExtractor extractor, ChunkbaseEngine.UnderlayGrid grid,
@@ -197,10 +171,6 @@ public final class ChunkbaseOverlay {
 				extractor.fill(screenX, screenY, screenX + cellPx, screenY + cellPx, (color & 0x00FFFFFF) | 0x59000000);
 			}
 		}
-	}
-
-	private static boolean isOver(int mouseX, int mouseY, int x, int y, int w, int h) {
-		return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
 	}
 
 	private static void drawTooltip(GuiGraphicsExtractor extractor, Font font, String text, int mouseGuiX,

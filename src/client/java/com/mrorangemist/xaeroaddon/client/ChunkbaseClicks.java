@@ -3,35 +3,63 @@ package com.mrorangemist.xaeroaddon.client;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 
 public final class ChunkbaseClicks {
+
+	private static volatile WeakReference<Screen> currentScreen = new WeakReference<>(null);
 
 	public static void register() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, scaledWidth, scaledHeight) -> {
 			if (!screen.getClass().getName().equals("xaero.map.gui.GuiMap")) {
 				return;
 			}
+			currentScreen = new WeakReference<>(screen);
 			ScreenMouseEvents.beforeMouseClick(screen).register((s, event) -> handleClick(event));
+			ScreenEvents.remove(screen).register(removed -> {
+				Screen tracked = currentScreen.get();
+				if (tracked == removed) {
+					currentScreen = new WeakReference<>(null);
+				}
+			});
 		});
+	}
+
+	public static boolean isOverXaeroWidget(int x, int y) {
+		Screen screen = currentScreen.get();
+		if (screen == null) {
+			return false;
+		}
+		try {
+			List<? extends GuiEventListener> children = screen.children();
+			if (children != null) {
+				for (GuiEventListener child : children) {
+					if (child != null && child.isMouseOver(x, y)) {
+						return true;
+					}
+				}
+			}
+		} catch (Throwable t) {
+			return false;
+		}
+		return false;
 	}
 
 	private static void handleClick(MouseButtonEvent event) {
 		if (event.button() != 0) {
 			return;
 		}
-		ChunkbaseState state = ChunkbaseState.get();
-		if (!state.isActive()) {
+		if (isOverXaeroWidget((int) event.x(), (int) event.y())) {
 			return;
 		}
-		ChunkbaseOverlay.UiButton button = ChunkbaseOverlay.filterButton();
-		if (button != null && event.x() >= button.x() && event.x() < button.x() + button.w()
-				&& event.y() >= button.y() && event.y() < button.y() + button.h()) {
-			openFilterScreen();
+		ChunkbaseState state = ChunkbaseState.get();
+		if (!state.isActive()) {
 			return;
 		}
 		List<ChunkbaseOverlay.ScreenMarker> hits = ChunkbaseOverlay.snapshotHits();
