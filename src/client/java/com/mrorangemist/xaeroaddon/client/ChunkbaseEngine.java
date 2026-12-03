@@ -69,6 +69,9 @@ public final class ChunkbaseEngine {
 					setId -> ChunkbaseState.get().isEnabled(setId));
 			if (genAtSubmit == generation) {
 				result = new ComputeResult(seed, dim, rect, markers);
+				XaeroAddonClient.LOGGER.info("Chunkbase: computed {} markers for {} rect {}..{} x {}..{}",
+						markers.size(), dim.identifier(), rect.minChunkX(), rect.maxChunkX(),
+						rect.minChunkZ(), rect.maxChunkZ());
 			}
 		});
 	}

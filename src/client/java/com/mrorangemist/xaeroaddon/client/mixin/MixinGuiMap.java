@@ -1,6 +1,7 @@
 package com.mrorangemist.xaeroaddon.client.mixin;
 
 import com.mrorangemist.xaeroaddon.client.ChunkbaseOverlay;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
@@ -30,8 +31,17 @@ public abstract class MixinGuiMap {
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
 	private void xaeroaddon$extractOverlay(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		try {
-			ResourceKey<Level> viewedDim = mapProcessor.getMapWorld().getCurrentDimension().getDimId();
-			ChunkbaseOverlay.render(extractor, cameraX, cameraZ, scale, mouseX, mouseY, viewedDim);
+			ResourceKey<Level> viewedDim;
+			try {
+				viewedDim = mapProcessor.getMapWorld().getCurrentDimension().getDimId();
+			} catch (Exception e) {
+				viewedDim = Minecraft.getInstance().level != null
+						? Minecraft.getInstance().level.dimension()
+						: null;
+			}
+			if (viewedDim != null) {
+				ChunkbaseOverlay.render(extractor, cameraX, cameraZ, scale, mouseX, mouseY, viewedDim);
+			}
 		} catch (Exception e) {
 			ChunkbaseOverlay.logRenderError(e);
 		}

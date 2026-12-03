@@ -57,7 +57,7 @@ public final class ChunkbaseOverlay {
 				new ChunkbaseEngine.ViewRect(minChunkX, minChunkZ, maxChunkX, maxChunkZ));
 		ChunkbaseEngine.ComputeResult result = state.getEngine().current();
 		List<ScreenMarker> hits = new ArrayList<>();
-		if (result != null && result.dim().equals(viewedDim)) {
+		if (result != null && sameDim(result.dim(), viewedDim)) {
 			Font font = mc.font;
 			ScreenMarker hovered = null;
 			double bestDist = Double.MAX_VALUE;
@@ -99,6 +99,17 @@ public final class ChunkbaseOverlay {
 			HITS.clear();
 			HITS.addAll(hits);
 		}
+		Font font = mc.font;
+		String status = "Chunkbase: сид " + state.getSeed()
+				+ (result == null ? " | расчёт..."
+						: " | точек: " + result.markers().size() + " | видимых: " + hits.size());
+		int statusWidth = font.width(status);
+		extractor.fill(2, 2, statusWidth + 6, 14, 0x90000000);
+		extractor.text(font, status, 4, 4, 0xFFFFFF);
+	}
+
+	private static boolean sameDim(ResourceKey<Level> a, ResourceKey<Level> b) {
+		return a != null && b != null && a.identifier().equals(b.identifier());
 	}
 
 	public static void logRenderError(Exception e) {
